@@ -35,55 +35,67 @@ export const SelfView: React.FC = () => {
     !localCameraTrack.publication.isMuted &&
     localCameraTrack.publication.track?.isEnabled;
 
-  return (
-    <View style={[tw.flex1, styles.container]}>
-      {/* Show remote participants first (if any) */}
-      {remoteCameraTracks.length > 0 ? (
-        remoteCameraTracks.map(track => {
-          const hasRemoteVideo = track.publication && 
-            !track.publication.isMuted &&
-            track.publication.track?.isEnabled;
-          
-          return hasRemoteVideo ? (
+  // Determine what to render
+  const renderContent = () => {
+    // Show remote participants first (if any)
+    if (remoteCameraTracks.length > 0) {
+      return remoteCameraTracks.map(track => {
+        const hasRemoteVideo = track.publication && 
+          !track.publication.isMuted &&
+          track.publication.track?.isEnabled;
+        
+        if (hasRemoteVideo) {
+          return (
             <VideoTrack
               key={track.participant.sid}
               trackRef={track}
               objectFit="cover"
               style={styles.video}
             />
-          ) : (
-            <AnimatedAvatar
-              key={track.participant.sid}
-              name={track.participant.name || track.participant.identity}
-              participantSid={track.participant.sid}
-            />
           );
-        })
-      ) : (
-        /* No remote participants - show local participant avatar with animations */
-        /* Note: We show avatar but don't play local audio to prevent echo */
-        hasLocalVideo ? (
-          <VideoTrack
-            key={localCameraTrack.participant.sid}
-            trackRef={localCameraTrack}
-            mirror={true}
-            objectFit="cover"
-            style={styles.video}
+        }
+        
+        return (
+          <AnimatedAvatar
+            key={track.participant.sid}
+            name={track.participant.name || track.participant.identity}
+            participantSid={track.participant.sid}
           />
-        ) : (
-          localParticipant && (
-            <AnimatedAvatar
-              name={localParticipant.name || localParticipant.identity}
-              participantSid={localParticipant.sid}
-            />
-          )
-        )
-      )}
-      
-      {/* Fallback if no participants at all */}
-      {!localParticipant && tracks.length === 0 && (
-        <AnimatedAvatar name="Connecting..." />
-      )}
+        );
+      });
+    }
+    
+    // No remote participants - show local participant
+    if (hasLocalVideo && localCameraTrack) {
+      return (
+        <VideoTrack
+          key={localCameraTrack.participant.sid}
+          trackRef={localCameraTrack}
+          mirror={true}
+          objectFit="cover"
+          style={styles.video}
+        />
+      );
+    }
+    
+    // Show local avatar if no video
+    if (localParticipant) {
+      return (
+        <AnimatedAvatar
+          key={localParticipant.sid}
+          name={localParticipant.name || localParticipant.identity}
+          participantSid={localParticipant.sid}
+        />
+      );
+    }
+    
+    // Fallback: Connecting state
+    return <AnimatedAvatar key="connecting" name="Connecting..." />;
+  };
+
+  return (
+    <View style={[tw.flex1, styles.container]}>
+      {renderContent()}
     </View>
   );
 };

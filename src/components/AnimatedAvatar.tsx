@@ -14,7 +14,8 @@ export const AnimatedAvatar: React.FC<AnimatedAvatarProps> = ({
   name,
   participantSid,
 }) => {
-  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false); // Controls badge text
+  const [isActivelySpeaking, setIsActivelySpeaking] = useState(false); // Controls animations
   const [audioLevel, setAudioLevel] = useState(0);
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const pulseAnim = useRef(new Animated.Value(0)).current;
@@ -73,41 +74,48 @@ export const AnimatedAvatar: React.FC<AnimatedAvatarProps> = ({
         totalSpeakers: speakers.length,
       });
       
-      // REVERSED LOGIC: 
-      // If this is local participant (user):
-      //   - Show "Speaking" when AI (remote) is talking
-      //   - Show "Listening" when user (local) is talking
-      if (isLocalParticipant) {
-        // For local participant avatar: show opposite of what's happening
-        // When remote speaks → "Speaking" (AI is speaking to user)
-        // When local speaks → "Listening" (AI is listening to user)
-        if (isAnyRemoteSpeaking) {
-          const remoteSpeaker = speakers.find(s => s?.sid !== room?.localParticipant?.sid);
-          const level = remoteSpeaker?.audioLevel || 0.5;
-          setAudioLevel(level);
-          setIsSpeaking(true);
-          console.log(`[Avatar] ${name} showing SPEAKING (AI is talking)`);
-        } else if (isThisParticipantSpeaking) {
-          setAudioLevel(0);
-          setIsSpeaking(false);
-          console.log(`[Avatar] ${name} showing LISTENING (user is talking)`);
-        } else {
-          setAudioLevel(0);
-          setIsSpeaking(false);
-          console.log(`[Avatar] ${name} showing LISTENING (idle)`);
-        }
-      } else {
-        // For remote participants: normal logic
-        if (isThisParticipantSpeaking) {
-          const speaker = speakers.find(s => s?.sid === participantSid);
-          const level = speaker?.audioLevel || 0.5;
-          setAudioLevel(level);
-          setIsSpeaking(true);
-        } else {
-          setAudioLevel(0);
-          setIsSpeaking(false);
-        }
-      }
+            // REVERSED LOGIC: 
+            // If this is local participant (user):
+            //   - Show "Speaking" when AI (remote) is talking
+            //   - Show "Listening" when user (local) is talking
+            if (isLocalParticipant) {
+              // For local participant avatar: show opposite of what's happening
+              // When remote speaks → "Speaking" (AI is speaking to user)
+              // When local speaks → "Listening" (AI is listening to user)
+              if (isAnyRemoteSpeaking) {
+                const remoteSpeaker = speakers.find(s => s?.sid !== room?.localParticipant?.sid);
+                const level = remoteSpeaker?.audioLevel || 0.5;
+                setAudioLevel(level);
+                setIsSpeaking(true); // Badge: "Speaking"
+                setIsActivelySpeaking(true); // Animations: ON
+                console.log(`[Avatar] ${name} showing SPEAKING (AI is talking)`);
+              } else if (isThisParticipantSpeaking) {
+                const speaker = speakers.find(s => s?.sid === participantSid);
+                const level = speaker?.audioLevel || 0.5;
+                setAudioLevel(level);
+                setIsSpeaking(false); // Badge: "Listening"
+                setIsActivelySpeaking(true); // Animations: ON (user speaking!)
+                console.log(`[Avatar] ${name} showing LISTENING (user is talking) - animations ON`);
+              } else {
+                setAudioLevel(0);
+                setIsSpeaking(false); // Badge: "Listening"
+                setIsActivelySpeaking(false); // Animations: OFF (idle)
+                console.log(`[Avatar] ${name} showing LISTENING (idle)`);
+              }
+            } else {
+              // For remote participants: normal logic
+              if (isThisParticipantSpeaking) {
+                const speaker = speakers.find(s => s?.sid === participantSid);
+                const level = speaker?.audioLevel || 0.5;
+                setAudioLevel(level);
+                setIsSpeaking(true);
+                setIsActivelySpeaking(true);
+              } else {
+                setAudioLevel(0);
+                setIsSpeaking(false);
+                setIsActivelySpeaking(false);
+              }
+            }
     };
 
     try {
@@ -143,7 +151,7 @@ export const AnimatedAvatar: React.FC<AnimatedAvatarProps> = ({
   useEffect(() => {
     let animation: Animated.CompositeAnimation | null = null;
     
-    if (!isSpeaking) {
+    if (!isActivelySpeaking) {
       animation = Animated.loop(
         Animated.sequence([
           Animated.timing(breatheAnim, {
@@ -168,14 +176,14 @@ export const AnimatedAvatar: React.FC<AnimatedAvatarProps> = ({
         animation.stop();
       }
     };
-  }, [isSpeaking, breatheAnim]);
+  }, [isActivelySpeaking, breatheAnim]);
 
   // Animate when speaking - MUCH FASTER lip sync
   useEffect(() => {
     let scaleAnimation: Animated.CompositeAnimation | null = null;
     let pulseAnimation: Animated.CompositeAnimation | null = null;
 
-    if (isSpeaking) {
+    if (isActivelySpeaking) {
       // FAST lip sync animation - 100-150ms cycles
       const speed = audioLevel > 0.5 ? 100 : 150; // Very fast!
       const maxScale = 1.08 + audioLevel * 0.12; // 1.08 to 1.20
@@ -227,7 +235,7 @@ export const AnimatedAvatar: React.FC<AnimatedAvatarProps> = ({
         pulseAnimation.stop();
       }
     };
-  }, [isSpeaking, audioLevel, scaleAnim, pulseAnim]);
+  }, [isActivelySpeaking, audioLevel, scaleAnim, pulseAnim]);
 
   const pulseOpacity = pulseAnim.interpolate({
     inputRange: [0, 1],

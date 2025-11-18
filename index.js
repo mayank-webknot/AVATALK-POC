@@ -36,7 +36,7 @@ if (typeof global.base64FromArrayBuffer === 'undefined') {
       result += chars.charAt((bitmap >> 12) & 63);
       result += i - 2 < bytes.length ? chars.charAt((bitmap >> 6) & 63) : '=';
       result += i - 1 < bytes.length ? chars.charAt(bitmap & 63) : '=';
-    }
+      }
     
     return result;
   };

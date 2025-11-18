@@ -66,7 +66,7 @@ export const generateLiveKitToken = async (
         roomName: options.roomName,
         participantName: options.participantName,
         participantIdentity: options.participantIdentity || options.participantName,
-        metadata: options.metadata || '',
+    metadata: options.metadata || '',
       }),
     });
 
