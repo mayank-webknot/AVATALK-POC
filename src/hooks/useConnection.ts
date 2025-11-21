@@ -20,11 +20,15 @@ export const useConnection = () => {
       try {
         // Use provided room name or generate one
         const roomName = roomNameOrEmpty?.trim() || generateRoomName();
-        const name = participantName || `Participant-${Date.now()}`;
+        const name = participantName || `User-${Date.now()}`;
 
-        // Generate token from backend API
-        // Backend returns: { token, wsUrl, roomName, expiresIn }
-        console.log('useConnection: Generating token...', { roomName, participantName: name });
+        // Generate token from backend API (Production POST endpoint)
+        // Backend POST /api/livekit/token returns: { token, wsUrl, roomName, expiresIn }
+        console.log('useConnection: Generating token...', { 
+          roomName, 
+          participantName: name 
+        });
+        
         const tokenData = await generateLiveKitToken({
           roomName,
           participantName: name,
@@ -35,14 +39,14 @@ export const useConnection = () => {
           hasToken: !!tokenData.token,
           wsUrl: tokenData.wsUrl,
           roomName: tokenData.roomName,
+          expiresIn: tokenData.expiresIn,
         });
 
-        // Use values from backend response (more reliable than .env)
-        // Backend ensures wsUrl and roomName match the token
+        // Use values from backend response (backend returns everything we need)
         setConnection({
           token: tokenData.token,
           wsUrl: tokenData.wsUrl,
-          roomName: tokenData.roomName, // Use roomName from backend to ensure consistency
+          roomName: tokenData.roomName,
           shouldConnect: true,
         });
 

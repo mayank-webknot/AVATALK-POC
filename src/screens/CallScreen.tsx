@@ -5,8 +5,7 @@ import {tw} from 'react-native-tailwindcss';
 import {useNavigation} from '@react-navigation/native';
 
 import {ErrorBanner} from '../components/ErrorBanner';
-import {MicButton} from '../components/MicButton';
-import {SelfView} from '../components/SelfView';
+import {CallRoomContent} from '../components/CallRoomContent';
 import {useConnection} from '../hooks/useConnection';
 import {colors} from '../theme/colors';
 
@@ -162,22 +161,7 @@ export const CallScreen: React.FC = () => {
               autoGainControl: true,
             },
           }}>
-          <View style={styles.room}>
-            <View style={styles.preview}>
-              <SelfView />
-            </View>
-            <View style={styles.controls}>
-              <MicButton />
-              <Pressable
-                style={styles.endButton}
-                onPress={() => {
-                  disconnect();
-                  navigation.goBack();
-                }}>
-                <Text style={styles.endButtonText}>End Chat</Text>
-              </Pressable>
-            </View>
-          </View>
+          <CallRoomContent onDisconnect={disconnect} />
         </LiveKitRoom>
       ) : (
         <View style={styles.room}>
@@ -210,32 +194,8 @@ const styles = StyleSheet.create({
   },
   room: {
     flex: 1,
-    flexDirection: 'column',
-    justifyContent: 'space-between',
-  },
-  preview: {
-    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  controls: {
-    alignItems: 'center',
-    gap: 16,
-    paddingBottom: 20,
-  },
-  endButton: {
-    backgroundColor: colors.danger,
-    paddingVertical: 14,
-    paddingHorizontal: 32,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 8,
-  },
-  endButtonText: {
-    color: colors.onPrimary,
-    fontSize: 16,
-    fontWeight: '600',
   },
 });
 

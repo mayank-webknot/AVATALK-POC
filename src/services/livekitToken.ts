@@ -15,9 +15,9 @@ export interface TokenResponse {
 }
 
 /**
- * Generate a LiveKit access token by calling the backend API
- * This is the secure way to generate tokens - the API secret stays on the server
- * Returns the full response including token, wsUrl, roomName, and expiresIn
+ * Generate a LiveKit access token by calling the backend API (Production-Ready POST Endpoint)
+ * Backend POST /api/livekit/token returns: { token, wsUrl, roomName, expiresIn }
+ * This is the recommended production endpoint with full validation and error handling
  */
 export const generateLiveKitToken = async (
   options: AccessTokenOptions,
@@ -34,24 +34,27 @@ export const generateLiveKitToken = async (
       'Make sure:\n' +
       '1. .env file exists in project root\n' +
       '2. File contains: API_BASE_URL=http://your-backend-url\n' +
-      '3. Rebuild the app after changing .env (yarn android or yarn ios)\n\n' +
-      'Example: API_BASE_URL=http://localhost:3000 or API_BASE_URL=https://api.yourapp.com',
+      '3. Rebuild the app after changing .env (npm run ios or npm run android)\n\n' +
+      'Example: API_BASE_URL=http://localhost:8000',
     );
   }
 
-  // Construct the full endpoint URL
+  // Construct the POST endpoint URL
   const endpointUrl = `${apiBaseUrl}/api/livekit/token`;
   
-  // Debug logging (remove in production)
+  // Prepare request body
+  const requestBody = {
+    roomName: options.roomName,
+    participantName: options.participantName,
+    participantIdentity: options.participantIdentity || options.participantName,
+    metadata: options.metadata || '',
+  };
+
+  // Debug logging
   console.log('Token Request:', {
     url: endpointUrl,
     method: 'POST',
-    body: {
-      roomName: options.roomName,
-      participantName: options.participantName,
-      participantIdentity: options.participantIdentity || options.participantName,
-      metadata: options.metadata || '',
-    },
+    body: requestBody,
   });
 
   try {
@@ -59,19 +62,13 @@ export const generateLiveKitToken = async (
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        // Add your auth token here if your backend requires authentication
-        // 'Authorization': `Bearer ${userToken}`,
+        'Accept': 'application/json',
       },
-      body: JSON.stringify({
-        roomName: options.roomName,
-        participantName: options.participantName,
-        participantIdentity: options.participantIdentity || options.participantName,
-        metadata: options.metadata || '',
-      }),
+      body: JSON.stringify(requestBody),
     });
 
     if (!response.ok) {
-      // Backend returns errors in format: { "detail": "error message" } or { "detail": [...] }
+      // Backend returns errors in FastAPI format
       const errorData = await response.json().catch(() => ({ detail: 'Unknown error' }));
       
       let errorMessage = 'Unknown error';
@@ -118,14 +115,18 @@ export const generateLiveKitToken = async (
   } catch (error) {
     if (error instanceof Error) {
       // If it's a network error, provide helpful message
-      if (error.message.includes('fetch')) {
+      if (error.message.includes('fetch') || error.message.includes('Network')) {
         throw new Error(
           `Failed to connect to backend API at ${apiBaseUrl}\n\n` +
           'Make sure:\n' +
-          '1. Backend server is running\n' +
+          '1. Backend server is running on port 8000\n' +
           '2. API_BASE_URL is correct in .env file\n' +
-          '3. Backend has the /api/livekit/token endpoint implemented\n\n' +
-          'See BACKEND_IMPLEMENTATION.md for backend setup instructions.',
+          '   - iOS Simulator: http://localhost:8000\n' +
+          '   - Physical device: http://192.168.x.x:8000\n' +
+          '3. Backend has POST /api/livekit/token endpoint\n\n' +
+          'Test with: curl -X POST http://localhost:8000/api/livekit/token \\\n' +
+          '  -H "Content-Type: application/json" \\\n' +
+          '  -d \'{"roomName":"test","participantName":"user"}\'',
         );
       }
       throw error;
