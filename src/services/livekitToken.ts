@@ -90,15 +90,18 @@ export const generateLiveKitToken = async (
 
     const data: TokenResponse = await response.json();
 
-    // Debug logging
+    // Debug logging (showing FULL token for debugging)
     console.log('Token Response:', {
       hasToken: !!data.token,
       tokenLength: data.token?.length,
-      tokenPreview: data.token ? `${data.token.substring(0, 30)}...` : 'missing',
+      token: data.token, // FULL token for debugging
       wsUrl: data.wsUrl,
       roomName: data.roomName,
       expiresIn: data.expiresIn,
     });
+    
+    // Also log as separate line for easy copying
+    console.log('🎟️ Full JWT Token:', data.token);
 
     // Validate required fields from backend response
     if (!data.token) {

@@ -1,6 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {StyleSheet, View, Text, ActivityIndicator} from 'react-native';
-import {VideoTrack, useTracks, useRoomContext} from '@livekit/react-native';
+import {VideoTrack, useTracks, useRoomContext, useParticipants} from '@livekit/react-native';
 import {Track, RoomEvent} from 'livekit-client';
 
 import {colors} from '../theme/colors';
@@ -23,19 +23,45 @@ export const AgentVideoView: React.FC<AgentVideoViewProps> = ({
 }) => {
   const room = useRoomContext();
   const [agentIdentity, setAgentIdentity] = useState<string | null>(null);
+  const participants = useParticipants();
   
-  // Subscribe to camera video tracks
-  const videoTracks = useTracks([Track.Source.Camera], {
-    onlySubscribed: true,
+  // Subscribe to ALL video tracks from ANY source (not just Camera)
+  const videoTracks = useTracks([Track.Source.Camera, Track.Source.ScreenShare, Track.Source.Unknown], {
+    onlySubscribed: false, // Changed to false to get all tracks, not just subscribed
   });
   
-  // Find the remote participant (AI agent)
+  // Also get audio tracks to unmute them
+  const audioTracks = useTracks([Track.Source.Microphone], {
+    onlySubscribed: false,
+  });
+  
+  console.log('[AgentVideo] 🔍 All video tracks:', videoTracks.map(t => ({
+    participant: t.participant.identity,
+    source: t.publication.source,
+    kind: t.publication.kind,
+    isSubscribed: t.publication.isSubscribed,
+    trackSid: t.publication.trackSid,
+  })));
+  
+  // Find the remote participant (AI agent) - check video OR audio tracks
   // The agent will be any non-local participant
   const agentVideoTrack = videoTracks.find(
     track => track.participant.sid !== room?.localParticipant?.sid
   );
   
-  const agentParticipant = agentVideoTrack?.participant;
+  // Also find agent by audio track if no video
+  const agentAudioTrack = audioTracks.find(
+    track => track.participant.sid !== room?.localParticipant?.sid
+  );
+  
+  console.log('[AgentVideo] 🎯 Selected agent track:', agentVideoTrack ? {
+    participant: agentVideoTrack.participant.identity,
+    source: agentVideoTrack.publication.source,
+    isSubscribed: agentVideoTrack.publication.isSubscribed,
+  } : 'NONE');
+  
+  // Use video track's participant if available, otherwise audio track's participant
+  const agentParticipant = agentVideoTrack?.participant || agentAudioTrack?.participant;
   
   // Track agent identity for logging and fallback
   useEffect(() => {
@@ -49,13 +75,64 @@ export const AgentVideoView: React.FC<AgentVideoViewProps> = ({
     }
   }, [agentParticipant]);
   
+  // Auto-unmute agent's audio track and log detailed state
+  useEffect(() => {
+    const agentAudioTrack = audioTracks.find(
+      track => track.participant.sid !== room?.localParticipant?.sid
+    );
+    
+    if (agentAudioTrack?.publication) {
+      const pub = agentAudioTrack.publication;
+      const track = pub.track;
+      
+      console.log('[AgentVideo] 🔊 Agent audio track found:', {
+        participant: agentAudioTrack.participant.identity,
+        isMuted: pub.isMuted,
+        isSubscribed: pub.isSubscribed,
+        trackExists: !!track,
+        trackKind: track?.kind,
+        trackEnabled: track ? (track as any).enabled : 'N/A',
+        trackReadyState: track ? (track as any).mediaStreamTrack?.readyState : 'N/A',
+      });
+      
+      // Check the underlying MediaStreamTrack
+      if (track) {
+        const mediaTrack = (track as any).mediaStreamTrack;
+        if (mediaTrack) {
+          console.log('[AgentVideo] 📊 MediaStreamTrack audio details:', {
+            id: mediaTrack.id,
+            kind: mediaTrack.kind,
+            enabled: mediaTrack.enabled,
+            readyState: mediaTrack.readyState,
+            muted: mediaTrack.muted,
+          });
+          
+          // Ensure it's enabled
+          if (!mediaTrack.enabled) {
+            mediaTrack.enabled = true;
+            console.log('[AgentVideo] ✅ Enabled MediaStreamTrack for audio');
+          }
+        } else {
+          console.log('[AgentVideo] ⚠️ No MediaStreamTrack found for audio');
+        }
+      }
+      
+      // Force unmute at publication level
+      if (pub.isMuted && typeof (pub as any).setMuted === 'function') {
+        (pub as any).setMuted(false);
+        console.log('[AgentVideo] 🔊 Called publication.setMuted(false)');
+      }
+    } else {
+      console.log('[AgentVideo] ⏳ No agent audio track yet, audio tracks count:', audioTracks.length);
+    }
+  }, [audioTracks, room]);
+  
   // Log video track changes
   useEffect(() => {
     if (agentVideoTrack) {
       console.log('[AgentVideo] 📹 Video track available:', {
         isSubscribed: agentVideoTrack.publication?.isSubscribed,
         isMuted: agentVideoTrack.publication?.isMuted,
-        isEnabled: agentVideoTrack.publication?.track?.isEnabled,
         trackSid: agentVideoTrack.publication?.trackSid,
       });
     } else {
@@ -99,24 +176,47 @@ export const AgentVideoView: React.FC<AgentVideoViewProps> = ({
   // Check if video is actually available and not muted
   const hasVideo = agentVideoTrack?.publication && 
     !agentVideoTrack.publication.isMuted &&
-    agentVideoTrack.publication.track?.isEnabled;
+    agentVideoTrack.publication.track;
   
   // Show real video if available
   if (hasVideo) {
+    // Debug: Log detailed track info
     console.log('[AgentVideo] 🎥 Rendering agent video track');
+    
+    // Cast to VideoTrack to access video-specific properties
+    const videoTrack = agentVideoTrack.publication.track as any;
+    
+    console.log('[AgentVideo] 📊 Track details:', {
+      trackSid: agentVideoTrack.publication.trackSid,
+      kind: agentVideoTrack.publication.kind,
+      source: agentVideoTrack.publication.source,
+      isMuted: agentVideoTrack.publication.isMuted,
+      isSubscribed: agentVideoTrack.publication.isSubscribed,
+      isEnabled: videoTrack?.isEnabled, // THIS IS KEY!
+      dimensions: videoTrack?.dimensions,
+      dimensionsWidth: videoTrack?.dimensions?.width,
+      dimensionsHeight: videoTrack?.dimensions?.height,
+      trackExists: !!agentVideoTrack.publication.track,
+      mediaStreamID: videoTrack?.mediaStreamID,
+      mediaStreamTrackID: videoTrack?.mediaStreamTrack?.id,
+    });
+    
+    console.log('[AgentVideo] 💡 Rendering VideoTrack component');
+    
     return (
       <View style={styles.container}>
         <VideoTrack
           trackRef={agentVideoTrack}
           objectFit="cover"
           style={styles.video}
+          mirror={false}
         />
       </View>
     );
   }
   
-  // Show loading while waiting for agent to connect
-  if (showLoading && !agentParticipant && videoTracks.length === 0) {
+  // Show loading while waiting for agent to connect (check both video and audio)
+  if (showLoading && !agentParticipant && videoTracks.length === 0 && audioTracks.length === 0) {
     console.log('[AgentVideo] ⏳ Waiting for agent to connect...');
     return (
       <View style={styles.container}>
@@ -131,6 +231,7 @@ export const AgentVideoView: React.FC<AgentVideoViewProps> = ({
   // Show fallback animated avatar if enabled
   if (showFallback && agentParticipant) {
     console.log('[AgentVideo] 🎭 Showing fallback animated avatar');
+    
     return (
       <View style={styles.container}>
         <AnimatedAvatar

@@ -15,6 +15,8 @@ export const CallScreen: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isReady, setIsReady] = useState(false);
   const [hasConnected, setHasConnected] = useState(false);
+  const [enableAudio, setEnableAudio] = useState(true); // Start with audio enabled
+  const [enableVideo, setEnableVideo] = useState(false);
 
   // Log settings whenever they change
   useEffect(() => {
@@ -68,6 +70,9 @@ export const CallScreen: React.FC = () => {
   const handleDisconnected = useCallback(
     (reason?: string) => {
       console.log('LiveKit: Disconnected', { reason, hasConnected });
+      // Reset media state
+      setEnableAudio(false);
+      setEnableVideo(false);
       // Only reset state if we had successfully connected before
       // If we never connected (connection failed), keep the state for retry
       if (!hasConnected) {
@@ -116,12 +121,30 @@ export const CallScreen: React.FC = () => {
     [],
   );
 
+  // Cleanup on unmount
   useEffect(
     () => () => {
+      console.log('CallScreen: Unmounting, cleaning up...');
       disconnect();
     },
     [disconnect],
   );
+
+  // Gradual media enable to prevent iOS crash
+  // Audio already enabled on mount, delay video only
+  const handleConnected = useCallback(() => {
+    console.log('LiveKit: Successfully connected!');
+    setHasConnected(true);
+    setErrorMessage(null);
+    
+    console.log('📢 [CallScreen] Audio already enabled on mount');
+    
+    // Enable video after 2 seconds to prevent crash
+    setTimeout(() => {
+      console.log('📹 [CallScreen] Enabling video...');
+      setEnableVideo(true);
+    }, 2000);
+  }, []);
 
   return (
     <SafeAreaView style={[tw.flex1, styles.container]}>
@@ -131,21 +154,20 @@ export const CallScreen: React.FC = () => {
       <ErrorBanner message={errorMessage} onRetry={() => setErrorMessage(null)} />
       {isReady && settings.token && settings.wsUrl ? (
         <LiveKitRoom
-          audio
-          video
+          audio={enableAudio}
+          video={enableVideo}
           token={roomConfig.token}
           serverUrl={roomConfig.serverUrl}
           connect={settings.shouldConnect}
-          onConnected={() => {
-            console.log('LiveKit: Successfully connected!');
-            setHasConnected(true);
-            setErrorMessage(null);
-          }}
+          onConnected={handleConnected}
           onDisconnected={handleDisconnected}
           onError={handleError}
           options={{
             adaptiveStream: true,
             dynacast: true,
+            // Enable automatic audio playback for remote tracks
+            autoPlayAudio: true,
+            autoSubscribe: true,
             // Video publishing options
             videoCaptureDefaults: {
               resolution: {

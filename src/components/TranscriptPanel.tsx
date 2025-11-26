@@ -53,7 +53,7 @@ export const TranscriptPanel: React.FC<TranscriptPanelProps> = ({
               <View style={styles.transcriptEntry}>
                 <Text style={[styles.line, styles.currentTranscript]}>
                   {currentTranscript}
-                </Text>
+            </Text>
               </View>
             )}
           </>

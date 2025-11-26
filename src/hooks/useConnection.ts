@@ -44,9 +44,11 @@ export const useConnection = () => {
 
         // Use values from backend response (backend returns everything we need)
         setConnection({
-          token: tokenData.token,
-          wsUrl: tokenData.wsUrl,
-          roomName: tokenData.roomName,
+          // token: tokenData.token,
+          token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJuYW1lIjoiSm9obiBEb2UiLCJtZXRhZGF0YSI6InVzZXJfdHlwZTpwYXJ0aWNpcGFudCIsInZpZGVvIjp7InJvb21DcmVhdGUiOmZhbHNlLCJyb29tQWRtaW4iOmZhbHNlLCJyb29tSm9pbiI6dHJ1ZSwicm9vbSI6Im1lZXRpbmctcm9vbS0xNSIsImNhblB1Ymxpc2giOnRydWUsImNhblN1YnNjcmliZSI6dHJ1ZSwiY2FuUHVibGlzaERhdGEiOnRydWV9LCJzdWIiOiJ1c2VyMTIzIiwiaXNzIjoiQVBJSk1jYkw3ZTd6UW1XIiwibmJmIjoxNzY0MTQxNTA1LCJleHAiOjE3NjQxNjMxMDV9.vJqwGcCbbzsTAFnWqxM0IPZA0wbJGqlyiK4PYGergqM",
+          // wsUrl: tokenData.wsUrl,
+          wsUrl: "wss://test-vyj6hdj1.livekit.cloud",
+          // roomName: tokenData.roomName,
           shouldConnect: true,
         });
 

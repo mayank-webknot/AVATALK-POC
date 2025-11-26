@@ -17,6 +17,7 @@ import {useConnection} from '../hooks/useConnection';
 import {usePermissions} from '../hooks/usePermissions';
 import {RootStackParamList} from '../navigation/RootNavigator';
 import {colors} from '../theme/colors';
+import {showSimulatorWarning, delayForAudioInit, logAudioConfig} from '../utils/audioConfig';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Lobby'>;
 
@@ -41,6 +42,14 @@ export const LobbyScreen: React.FC<Props> = ({navigation}) => {
       );
       return;
     }
+
+    // Log audio configuration and show simulator warning
+    logAudioConfig();
+    showSimulatorWarning();
+    
+    // Add delay before connecting to prevent iOS Simulator AudioUnit crash
+    console.log('LobbyScreen: Preparing audio system...');
+    await delayForAudioInit();
 
     try {
       // Connect with optional room name (will generate if empty)
