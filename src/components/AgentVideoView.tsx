@@ -117,11 +117,24 @@ export const AgentVideoView: React.FC<AgentVideoViewProps> = ({
         }
       }
       
-      // Force unmute at publication level
-      if (pub.isMuted && typeof (pub as any).setMuted === 'function') {
-        (pub as any).setMuted(false);
-        console.log('[AgentVideo] 🔊 Called publication.setMuted(false)');
+      // Force enable the track even if publication says muted
+      // Remote tracks can't be unmuted by client, but we can enable the MediaStreamTrack
+      if (track) {
+        const mediaTrack = (track as any).mediaStreamTrack;
+        if (mediaTrack && !mediaTrack.enabled) {
+          mediaTrack.enabled = true;
+          console.log('[AgentVideo] ✅ Enabled MediaStreamTrack for agent audio');
+        }
+        
+        // Also try to enable at track level
+        if (typeof (track as any).enable === 'function') {
+          (track as any).enable();
+          console.log('[AgentVideo] ✅ Called track.enable() for agent audio');
+        }
       }
+      
+      // Note: pub.isMuted is read-only for remote tracks (controlled by server)
+      // But enabling the MediaStreamTrack should allow audio to play
     } else {
       console.log('[AgentVideo] ⏳ No agent audio track yet, audio tracks count:', audioTracks.length);
     }

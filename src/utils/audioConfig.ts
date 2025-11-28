@@ -36,10 +36,12 @@ export const showSimulatorWarning = (): void => {
  */
 export const delayForAudioInit = async (): Promise<void> => {
   if (Platform.OS === 'ios') {
-    // iOS Simulator needs longer delay for audio system to be ready
-    const delayMs = isIOSSimulator() ? 1500 : 200;  // Increased to 1.5s for Simulator
+    // iOS Simulator needs MUCH longer delay for audio system to be ready
+    // WebRTC AudioUnit initialization is unstable on simulator
+    const delayMs = isIOSSimulator() ? 4000 : 200;  // 4 seconds for Simulator, 200ms for real device
     console.log(`[AudioConfig] Adding ${delayMs}ms delay for iOS audio initialization...`);
     await new Promise(resolve => setTimeout(resolve, delayMs));
+    console.log(`[AudioConfig] Audio delay complete, proceeding with connection`);
   }
 };
 

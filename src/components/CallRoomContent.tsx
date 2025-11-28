@@ -1,6 +1,7 @@
-import React, {useState} from 'react';
+import React, {useState, useEffect} from 'react';
 import {StyleSheet, View, Text, Pressable} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
+import {useLocalParticipant, useRoomContext} from '@livekit/react-native';
 
 import {AgentVideoView} from './AgentVideoView';
 import {TranscriptPanel} from './TranscriptPanel';
@@ -23,6 +24,33 @@ export const CallRoomContent: React.FC<CallRoomContentProps> = ({
   const navigation = useNavigation();
   const [showTranscripts, setShowTranscripts] = useState(true);
   const [showDebug, setShowDebug] = useState(false);
+  const room = useRoomContext();
+  const {localParticipant, isMicrophoneEnabled} = useLocalParticipant();
+
+  // Auto-unmute local microphone when connected and log detailed status
+  useEffect(() => {
+    if (room && localParticipant) {
+      console.log('[CallRoomContent] 🎤 Local microphone status:', {
+        isMicrophoneEnabled,
+        roomState: room.state,
+        participantSid: localParticipant.sid,
+        hasAudioTracks: localParticipant.audioTrackPublications.length,
+      });
+      
+      if (!isMicrophoneEnabled) {
+        console.log('[CallRoomContent] 🔊 Unmuting local microphone...');
+        localParticipant.setMicrophoneEnabled(true);
+        
+        // Verify it was enabled
+        setTimeout(() => {
+          console.log('[CallRoomContent] ✅ Microphone enabled check:', {
+            isMicrophoneEnabled: localParticipant.isMicrophoneEnabled,
+            audioTracks: localParticipant.audioTrackPublications.length,
+          });
+        }, 500);
+      }
+    }
+  }, [room, localParticipant, isMicrophoneEnabled]);
 
   // This hook uses useRoomContext(), so it MUST be inside LiveKitRoom
   const {transcripts, currentTranscript} = useAgentTranscripts({

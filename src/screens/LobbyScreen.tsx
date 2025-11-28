@@ -22,7 +22,8 @@ import {showSimulatorWarning, delayForAudioInit, logAudioConfig} from '../utils/
 type Props = NativeStackScreenProps<RootStackParamList, 'Lobby'>;
 
 export const LobbyScreen: React.FC<Props> = ({navigation}) => {
-  const [roomName, setRoomName] = useState('');
+  // 🔒 Room name is hardcoded to match JWT token
+  const [roomName, setRoomName] = useState("test-room");
   const [participantName, setParticipantName] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const {requestPermissions, denied, openSettings} = usePermissions();
@@ -100,7 +101,7 @@ export const LobbyScreen: React.FC<Props> = ({navigation}) => {
       <View style={styles.content}>
         <Text style={styles.title}>AvaTalk POC</Text>
         <Text style={styles.subtitle}>
-          Enter a room name (or leave empty to generate one) and your name to join.
+          🔒 Using hardcoded JWT token. Room locked to: {roomName}
         </Text>
         <TextInput
           value={participantName}
@@ -112,11 +113,11 @@ export const LobbyScreen: React.FC<Props> = ({navigation}) => {
         />
         <TextInput
           value={roomName}
-          onChangeText={setRoomName}
-          placeholder="Room name (optional, will generate if empty)"
+          editable={false}
+          placeholder="Room name (locked)"
           placeholderTextColor={colors.onSurfaceSecondary}
           autoCapitalize="none"
-          style={styles.input}
+          style={[styles.input, styles.inputLocked]}
           returnKeyType="join"
           onSubmitEditing={handleJoin}
         />
@@ -178,6 +179,10 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 12,
     fontSize: 16,
+  },
+  inputLocked: {
+    backgroundColor: '#2a2a2a',
+    opacity: 0.7,
   },
   joinButton: {
     backgroundColor: colors.primary,

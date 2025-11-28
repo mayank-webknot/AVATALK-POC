@@ -139,11 +139,12 @@ export const CallScreen: React.FC = () => {
     
     console.log('📢 [CallScreen] Audio already enabled on mount');
     
-    // Enable video after 2 seconds to prevent crash
+    // Enable video after 3 seconds to prevent crash (increased from 2s)
+    // iOS Simulator AudioUnit is unstable, needs more time to stabilize
     setTimeout(() => {
       console.log('📹 [CallScreen] Enabling video...');
       setEnableVideo(true);
-    }, 2000);
+    }, 3000);
   }, []);
 
   return (
@@ -165,9 +166,7 @@ export const CallScreen: React.FC = () => {
           options={{
             adaptiveStream: true,
             dynacast: true,
-            // Enable automatic audio playback for remote tracks
-            autoPlayAudio: true,
-            autoSubscribe: true,
+            // Note: Audio/video auto-subscribe and auto-play are automatic in React Native
             // Video publishing options
             videoCaptureDefaults: {
               resolution: {
