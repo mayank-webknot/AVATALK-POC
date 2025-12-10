@@ -31,17 +31,17 @@ export const generateLiveKitToken = async (
   if (!apiBaseUrl) {
     throw new Error(
       'API_BASE_URL must be set in .env file.\n\n' +
-      'Make sure:\n' +
-      '1. .env file exists in project root\n' +
-      '2. File contains: API_BASE_URL=http://your-backend-url\n' +
-      '3. Rebuild the app after changing .env (npm run ios or npm run android)\n\n' +
-      'Example: API_BASE_URL=http://localhost:8000',
+        'Make sure:\n' +
+        '1. .env file exists in project root\n' +
+        '2. File contains: API_BASE_URL=http://your-backend-url\n' +
+        '3. Rebuild the app after changing .env (npm run ios or npm run android)\n\n' +
+        'Example: API_BASE_URL=http://localhost:8000',
     );
   }
 
   // Construct the POST endpoint URL
-  const endpointUrl = `${apiBaseUrl}/api/livekit/token`;
-  
+  const endpointUrl = `${apiBaseUrl}/getAdvancedToken`;
+
   // Prepare request body
   const requestBody = {
     roomName: options.roomName,
@@ -62,15 +62,17 @@ export const generateLiveKitToken = async (
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Accept': 'application/json',
+        Accept: 'application/json',
       },
       body: JSON.stringify(requestBody),
     });
 
     if (!response.ok) {
       // Backend returns errors in FastAPI format
-      const errorData = await response.json().catch(() => ({ detail: 'Unknown error' }));
-      
+      const errorData = await response
+        .json()
+        .catch(() => ({ detail: 'Unknown error' }));
+
       let errorMessage = 'Unknown error';
       if (typeof errorData.detail === 'string') {
         errorMessage = errorData.detail;
@@ -82,14 +84,23 @@ export const generateLiveKitToken = async (
       } else if (errorData.error) {
         errorMessage = errorData.error;
       }
-      
+
       throw new Error(
         `Failed to generate token (${response.status}): ${errorMessage}`,
       );
     }
 
     const data: TokenResponse = await response.json();
+    // data.token =
+    //   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJuYW1lIjoiSm9obiBEb2UiLCJtZXRhZGF0YSI6InVzZXJfdHlwZTpwYXJ0aWNpcGFudCIsInZpZGVvIjp7InJvb21DcmVhdGUiOmZhbHNlLCJyb29tQWRtaW4iOmZhbHNlLCJyb29tSm9pbiI6dHJ1ZSwicm9vbSI6Im1lZXRpbmctcm9vbS0xNiIsImNhblB1Ymxpc2giOnRydWUsImNhblN1YnNjcmliZSI6dHJ1ZSwiY2FuUHVibGlzaERhdGEiOnRydWV9LCJzdWIiOiJ1c2VyMTIzIiwiaXNzIjoiQVBJSk1jYkw3ZTd6UW1XIiwibmJmIjoxNzY1MzQ3MzgxLCJleHAiOjE3NjUzNjg5ODF9.aNLweirzZRGAG9ALAnmTmzEUEW9UrPuFZdyBlsPduI0';
 
+    // const data = {
+    //   token:
+    //     'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJuYW1lIjoiSm9obiBEb2UiLCJtZXRhZGF0YSI6InVzZXJfdHlwZTpwYXJ0aWNpcGFudCIsInZpZGVvIjp7InJvb21DcmVhdGUiOmZhbHNlLCJyb29tQWRtaW4iOmZhbHNlLCJyb29tSm9pbiI6dHJ1ZSwicm9vbSI6Im1lZXRpbmctcm9vbS0xNiIsImNhblB1Ymxpc2giOnRydWUsImNhblN1YnNjcmliZSI6dHJ1ZSwiY2FuUHVibGlzaERhdGEiOnRydWV9LCJzdWIiOiJ1c2VyMTIzIiwiaXNzIjoiQVBJb2RnMmhldGJMQkYyIiwibmJmIjoxNzY1MzU5NjUwLCJleHAiOjE3NjUzODEyNTB9.LOsA-NLWwDPAuLLv0TiPtHz9wwB2IWHViywSeHGp95E',
+    //   wsUrl: 'wss://career-connect-dev-2nyrogra.livekit.cloud',
+    //   roomName: 'test-room',
+    //   expiresIn: 21600,
+    // };
     // Debug logging (showing FULL token for debugging)
     console.log('Token Response:', {
       hasToken: !!data.token,
@@ -99,7 +110,7 @@ export const generateLiveKitToken = async (
       roomName: data.roomName,
       expiresIn: data.expiresIn,
     });
-    
+
     // Also log as separate line for easy copying
     console.log('🎟️ Full JWT Token:', data.token);
 
@@ -107,29 +118,32 @@ export const generateLiveKitToken = async (
     if (!data.token) {
       throw new Error('Invalid response from server: token not found');
     }
-    if (!data.wsUrl) {
-      throw new Error('Invalid response from server: wsUrl not found');
-    }
-    if (!data.roomName) {
-      throw new Error('Invalid response from server: roomName not found');
-    }
+    // if (!data.wsUrl) {
+    //   throw new Error('Invalid response from server: wsUrl not found');
+    // }
+    // if (!data.roomName) {
+    //   throw new Error('Invalid response from server: roomName not found');
+    // }
 
     return data;
   } catch (error) {
     if (error instanceof Error) {
       // If it's a network error, provide helpful message
-      if (error.message.includes('fetch') || error.message.includes('Network')) {
+      if (
+        error.message.includes('fetch') ||
+        error.message.includes('Network')
+      ) {
         throw new Error(
           `Failed to connect to backend API at ${apiBaseUrl}\n\n` +
-          'Make sure:\n' +
-          '1. Backend server is running on port 8000\n' +
-          '2. API_BASE_URL is correct in .env file\n' +
-          '   - iOS Simulator: http://localhost:8000\n' +
-          '   - Physical device: http://192.168.x.x:8000\n' +
-          '3. Backend has POST /api/livekit/token endpoint\n\n' +
-          'Test with: curl -X POST http://localhost:8000/api/livekit/token \\\n' +
-          '  -H "Content-Type: application/json" \\\n' +
-          '  -d \'{"roomName":"test","participantName":"user"}\'',
+            'Make sure:\n' +
+            '1. Backend server is running on port 8000\n' +
+            '2. API_BASE_URL is correct in .env file\n' +
+            '   - iOS Simulator: http://localhost:8000\n' +
+            '   - Physical device: http://192.168.x.x:8000\n' +
+            '3. Backend has POST /api/livekit/token endpoint\n\n' +
+            'Test with: curl -X POST http://localhost:8000/api/livekit/token \\\n' +
+            '  -H "Content-Type: application/json" \\\n' +
+            '  -d \'{"roomName":"test","participantName":"user"}\'',
         );
       }
       throw error;

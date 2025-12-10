@@ -1,5 +1,5 @@
-import {useCallback, useEffect} from 'react';
-import {useRoomContext} from '@livekit/react-native';
+import { useCallback, useEffect } from 'react';
+import { useRoomContext } from '@livekit/react-native';
 import {
   DataPacket_Kind,
   LocalParticipant,
@@ -7,7 +7,7 @@ import {
   RoomEvent,
 } from 'livekit-client';
 
-import {useSessionStore} from '../state/useSessionStore';
+import { useSessionStore } from '../state/useSessionStore';
 
 const TRANSCRIPT_TOPIC = 'transcript';
 
@@ -25,7 +25,8 @@ const decodePayload = (payload: Uint8Array) => {
   try {
     const json = String.fromCharCode(...payload);
     return JSON.parse(json) as TranscriptPayload;
-  } catch (error) {
+  } catch (e) {
+    console.error('[Transcripts] ❌ Failed to decode payload', e);
     return null;
   }
 };
@@ -40,7 +41,10 @@ export const useTranscripts = (options?: UseTranscriptsOptions) => {
 
   useEffect(() => {
     if (!enabled || !room) {
-      console.log('[Transcripts] ❌ Not enabled or no room', {enabled, hasRoom: !!room});
+      console.log('[Transcripts] ❌ Not enabled or no room', {
+        enabled,
+        hasRoom: !!room,
+      });
       return;
     }
 
@@ -50,9 +54,12 @@ export const useTranscripts = (options?: UseTranscriptsOptions) => {
       return;
     }
 
-    console.log('[Transcripts] ✅ Setting up data listener for room:', room.name);
+    console.log(
+      '[Transcripts] ✅ Setting up data listener for room:',
+      room.name,
+    );
     console.log('[Transcripts] 📡 Listening for topic:', TRANSCRIPT_TOPIC);
-    console.log('[Transcripts] 👥 Participants:', room.participants?.size || 0);
+    console.log('[Transcripts] 👥 Participants:', room.numParticipants || 0);
 
     // Log all data received, not just transcripts
     const handleDataReceived = (
@@ -77,7 +84,12 @@ export const useTranscripts = (options?: UseTranscriptsOptions) => {
       console.log('[Transcripts] 🔍 Decoded data:', decoded);
 
       if (topic !== TRANSCRIPT_TOPIC) {
-        console.log('[Transcripts] ⚠️ Ignoring data - topic mismatch. Got:', topic, 'Expected:', TRANSCRIPT_TOPIC);
+        console.log(
+          '[Transcripts] ⚠️ Ignoring data - topic mismatch. Got:',
+          topic,
+          'Expected:',
+          TRANSCRIPT_TOPIC,
+        );
         return;
       }
 
@@ -150,4 +162,3 @@ export const useTranscripts = (options?: UseTranscriptsOptions) => {
     clearTranscripts,
   };
 };
-

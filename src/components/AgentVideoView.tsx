@@ -1,10 +1,14 @@
-import React, {useEffect, useState} from 'react';
-import {StyleSheet, View, Text, ActivityIndicator} from 'react-native';
-import {VideoTrack, useTracks, useRoomContext, useParticipants} from '@livekit/react-native';
-import {Track, RoomEvent} from 'livekit-client';
+import React, { useEffect, useState } from 'react';
+import { StyleSheet, View, Text, ActivityIndicator } from 'react-native';
+import {
+  VideoTrack,
+  useTracks,
+  useRoomContext,
+  useParticipants,
+} from '@livekit/react-native';
+import { Track, RoomEvent } from 'livekit-client';
 
-import {colors} from '../theme/colors';
-import {AnimatedAvatar} from './AnimatedAvatar';
+import { colors } from '../theme/colors';
 
 interface AgentVideoViewProps {
   /** Fallback to animated avatar if video not available */
@@ -24,45 +28,57 @@ export const AgentVideoView: React.FC<AgentVideoViewProps> = ({
   const room = useRoomContext();
   const [agentIdentity, setAgentIdentity] = useState<string | null>(null);
   const participants = useParticipants();
-  
+
   // Subscribe to ALL video tracks from ANY source (not just Camera)
-  const videoTracks = useTracks([Track.Source.Camera, Track.Source.ScreenShare, Track.Source.Unknown], {
-    onlySubscribed: false, // Changed to false to get all tracks, not just subscribed
-  });
-  
+  const videoTracks = useTracks(
+    [Track.Source.Camera, Track.Source.ScreenShare, Track.Source.Unknown],
+    {
+      onlySubscribed: false, // Changed to false to get all tracks, not just subscribed
+    },
+  );
+
   // Also get audio tracks to unmute them
   const audioTracks = useTracks([Track.Source.Microphone], {
     onlySubscribed: false,
   });
-  
-  console.log('[AgentVideo] 🔍 All video tracks:', videoTracks.map(t => ({
-    participant: t.participant.identity,
-    source: t.publication.source,
-    kind: t.publication.kind,
-    isSubscribed: t.publication.isSubscribed,
-    trackSid: t.publication.trackSid,
-  })));
-  
+
+  console.log(
+    '[AgentVideo] 🔍 All video tracks:',
+    videoTracks.map(t => ({
+      participant: t.participant.identity,
+      source: t.publication.source,
+      kind: t.publication.kind,
+      isSubscribed: t.publication.isSubscribed,
+      trackSid: t.publication.trackSid,
+    })),
+  );
+
   // Find the remote participant (AI agent) - check video OR audio tracks
   // The agent will be any non-local participant
   const agentVideoTrack = videoTracks.find(
-    track => track.participant.sid !== room?.localParticipant?.sid
+    track => track.participant.sid !== room?.localParticipant?.sid,
   );
-  
+
   // Also find agent by audio track if no video
   const agentAudioTrack = audioTracks.find(
-    track => track.participant.sid !== room?.localParticipant?.sid
+    track => track.participant.sid !== room?.localParticipant?.sid,
   );
-  
-  console.log('[AgentVideo] 🎯 Selected agent track:', agentVideoTrack ? {
-    participant: agentVideoTrack.participant.identity,
-    source: agentVideoTrack.publication.source,
-    isSubscribed: agentVideoTrack.publication.isSubscribed,
-  } : 'NONE');
-  
+
+  console.log(
+    '[AgentVideo] 🎯 Selected agent track:',
+    agentVideoTrack
+      ? {
+          participant: agentVideoTrack.participant.identity,
+          source: agentVideoTrack.publication.source,
+          isSubscribed: agentVideoTrack.publication.isSubscribed,
+        }
+      : 'NONE',
+  );
+
   // Use video track's participant if available, otherwise audio track's participant
-  const agentParticipant = agentVideoTrack?.participant || agentAudioTrack?.participant;
-  
+  const agentParticipant =
+    agentVideoTrack?.participant || agentAudioTrack?.participant;
+
   // Track agent identity for logging and fallback
   useEffect(() => {
     if (agentParticipant) {
@@ -74,17 +90,17 @@ export const AgentVideoView: React.FC<AgentVideoViewProps> = ({
       });
     }
   }, [agentParticipant]);
-  
+
   // Auto-unmute agent's audio track and log detailed state
   useEffect(() => {
     const agentAudioTrack = audioTracks.find(
-      track => track.participant.sid !== room?.localParticipant?.sid
+      track => track.participant.sid !== room?.localParticipant?.sid,
     );
-    
+
     if (agentAudioTrack?.publication) {
       const pub = agentAudioTrack.publication;
       const track = pub.track;
-      
+
       console.log('[AgentVideo] 🔊 Agent audio track found:', {
         participant: agentAudioTrack.participant.identity,
         isMuted: pub.isMuted,
@@ -92,9 +108,11 @@ export const AgentVideoView: React.FC<AgentVideoViewProps> = ({
         trackExists: !!track,
         trackKind: track?.kind,
         trackEnabled: track ? (track as any).enabled : 'N/A',
-        trackReadyState: track ? (track as any).mediaStreamTrack?.readyState : 'N/A',
+        trackReadyState: track
+          ? (track as any).mediaStreamTrack?.readyState
+          : 'N/A',
       });
-      
+
       // Check the underlying MediaStreamTrack
       if (track) {
         const mediaTrack = (track as any).mediaStreamTrack;
@@ -106,7 +124,7 @@ export const AgentVideoView: React.FC<AgentVideoViewProps> = ({
             readyState: mediaTrack.readyState,
             muted: mediaTrack.muted,
           });
-          
+
           // Ensure it's enabled
           if (!mediaTrack.enabled) {
             mediaTrack.enabled = true;
@@ -116,30 +134,20 @@ export const AgentVideoView: React.FC<AgentVideoViewProps> = ({
           console.log('[AgentVideo] ⚠️ No MediaStreamTrack found for audio');
         }
       }
-      
-      // Force enable the track even if publication says muted
-      // Remote tracks can't be unmuted by client, but we can enable the MediaStreamTrack
-      if (track) {
-        const mediaTrack = (track as any).mediaStreamTrack;
-        if (mediaTrack && !mediaTrack.enabled) {
-          mediaTrack.enabled = true;
-          console.log('[AgentVideo] ✅ Enabled MediaStreamTrack for agent audio');
-        }
-        
-        // Also try to enable at track level
-        if (typeof (track as any).enable === 'function') {
-          (track as any).enable();
-          console.log('[AgentVideo] ✅ Called track.enable() for agent audio');
-        }
+
+      // Force unmute at publication level
+      if (pub.isMuted && typeof (pub as any).setMuted === 'function') {
+        (pub as any).setMuted(false);
+        console.log('[AgentVideo] 🔊 Called publication.setMuted(false)');
       }
-      
-      // Note: pub.isMuted is read-only for remote tracks (controlled by server)
-      // But enabling the MediaStreamTrack should allow audio to play
     } else {
-      console.log('[AgentVideo] ⏳ No agent audio track yet, audio tracks count:', audioTracks.length);
+      console.log(
+        '[AgentVideo] ⏳ No agent audio track yet, audio tracks count:',
+        audioTracks.length,
+      );
     }
   }, [audioTracks, room]);
-  
+
   // Log video track changes
   useEffect(() => {
     if (agentVideoTrack) {
@@ -152,12 +160,16 @@ export const AgentVideoView: React.FC<AgentVideoViewProps> = ({
       console.log('[AgentVideo] ❌ No agent video track available yet');
     }
   }, [agentVideoTrack]);
-  
+
   // Log track subscriptions
   useEffect(() => {
     if (!room) return;
-    
-    const handleTrackSubscribed = (track: any, publication: any, participant: any) => {
+
+    const handleTrackSubscribed = (
+      track: any,
+      publication: any,
+      participant: any,
+    ) => {
       if (participant.sid !== room.localParticipant?.sid) {
         console.log('[AgentVideo] ✅ Track subscribed:', {
           kind: track.kind,
@@ -166,8 +178,12 @@ export const AgentVideoView: React.FC<AgentVideoViewProps> = ({
         });
       }
     };
-    
-    const handleTrackUnsubscribed = (track: any, publication: any, participant: any) => {
+
+    const handleTrackUnsubscribed = (
+      track: any,
+      publication: any,
+      participant: any,
+    ) => {
       if (participant.sid !== room.localParticipant?.sid) {
         console.log('[AgentVideo] ❌ Track unsubscribed:', {
           kind: track.kind,
@@ -176,29 +192,30 @@ export const AgentVideoView: React.FC<AgentVideoViewProps> = ({
         });
       }
     };
-    
+
     room.on(RoomEvent.TrackSubscribed, handleTrackSubscribed);
     room.on(RoomEvent.TrackUnsubscribed, handleTrackUnsubscribed);
-    
+
     return () => {
       room.off(RoomEvent.TrackSubscribed, handleTrackSubscribed);
       room.off(RoomEvent.TrackUnsubscribed, handleTrackUnsubscribed);
     };
   }, [room]);
-  
+
   // Check if video is actually available and not muted
-  const hasVideo = agentVideoTrack?.publication && 
+  const hasVideo =
+    agentVideoTrack?.publication &&
     !agentVideoTrack.publication.isMuted &&
     agentVideoTrack.publication.track;
-  
+
   // Show real video if available
   if (hasVideo) {
     // Debug: Log detailed track info
     console.log('[AgentVideo] 🎥 Rendering agent video track');
-    
+
     // Cast to VideoTrack to access video-specific properties
     const videoTrack = agentVideoTrack.publication.track as any;
-    
+
     console.log('[AgentVideo] 📊 Track details:', {
       trackSid: agentVideoTrack.publication.trackSid,
       kind: agentVideoTrack.publication.kind,
@@ -213,9 +230,9 @@ export const AgentVideoView: React.FC<AgentVideoViewProps> = ({
       mediaStreamID: videoTrack?.mediaStreamID,
       mediaStreamTrackID: videoTrack?.mediaStreamTrack?.id,
     });
-    
+
     console.log('[AgentVideo] 💡 Rendering VideoTrack component');
-    
+
     return (
       <View style={styles.container}>
         <VideoTrack
@@ -227,9 +244,14 @@ export const AgentVideoView: React.FC<AgentVideoViewProps> = ({
       </View>
     );
   }
-  
+
   // Show loading while waiting for agent to connect (check both video and audio)
-  if (showLoading && !agentParticipant && videoTracks.length === 0 && audioTracks.length === 0) {
+  if (
+    showLoading &&
+    !agentParticipant &&
+    videoTracks.length === 0 &&
+    audioTracks.length === 0
+  ) {
     console.log('[AgentVideo] ⏳ Waiting for agent to connect...');
     return (
       <View style={styles.container}>
@@ -240,29 +262,13 @@ export const AgentVideoView: React.FC<AgentVideoViewProps> = ({
       </View>
     );
   }
-  
-  // Show fallback animated avatar if enabled
-  if (showFallback && agentParticipant) {
-    console.log('[AgentVideo] 🎭 Showing fallback animated avatar');
-    
-    return (
-      <View style={styles.container}>
-        <AnimatedAvatar
-          name={agentParticipant.name || agentParticipant.identity || 'Ava'}
-          participantSid={agentParticipant.sid}
-        />
-      </View>
-    );
-  }
-  
+
   // Default waiting state
   console.log('[AgentVideo] ⏳ Waiting for video track...');
   return (
     <View style={styles.container}>
       <View style={styles.placeholderContainer}>
-        <Text style={styles.placeholderText}>
-          Waiting for video...
-        </Text>
+        <Text style={styles.placeholderText}>Waiting for video...</Text>
       </View>
     </View>
   );
@@ -270,16 +276,14 @@ export const AgentVideoView: React.FC<AgentVideoViewProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    // flex: 1,
     backgroundColor: colors.surface,
     borderRadius: 16,
-    overflow: 'hidden',
-    justifyContent: 'center',
-    alignItems: 'center',
   },
   video: {
-    width: '100%',
-    height: '100%',
+    // height: 500,
+    aspectRatio: 1,
+    // flex: 1,
   },
   loadingContainer: {
     justifyContent: 'center',
@@ -301,4 +305,3 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
 });
-
