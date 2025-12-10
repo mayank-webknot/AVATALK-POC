@@ -1,5 +1,5 @@
-import {useCallback, useEffect} from 'react';
-import {useRoomContext} from '@livekit/react-native';
+import { useCallback, useEffect } from 'react';
+import { useRoomContext } from '@livekit/react-native';
 import {
   DataPacket_Kind,
   LocalParticipant,
@@ -7,7 +7,7 @@ import {
   RoomEvent,
 } from 'livekit-client';
 
-import {useSessionStore} from '../state/useSessionStore';
+import { useSessionStore } from '../state/useSessionStore';
 
 const TRANSCRIPT_TOPIC = 'transcript';
 
@@ -25,7 +25,7 @@ const decodePayload = (payload: Uint8Array) => {
   try {
     const json = String.fromCharCode(...payload);
     return JSON.parse(json) as TranscriptPayload;
-  } catch (error) {
+  } catch {
     return null;
   }
 };
@@ -40,7 +40,10 @@ export const useTranscripts = (options?: UseTranscriptsOptions) => {
 
   useEffect(() => {
     if (!enabled || !room) {
-      console.log('[Transcripts] ❌ Not enabled or no room', {enabled, hasRoom: !!room});
+      console.log('[Transcripts] ❌ Not enabled or no room', {
+        enabled,
+        hasRoom: !!room,
+      });
       return;
     }
 
@@ -50,9 +53,12 @@ export const useTranscripts = (options?: UseTranscriptsOptions) => {
       return;
     }
 
-    console.log('[Transcripts] ✅ Setting up data listener for room:', room.name);
+    console.log(
+      '[Transcripts] ✅ Setting up data listener for room:',
+      room.name,
+    );
     console.log('[Transcripts] 📡 Listening for topic:', TRANSCRIPT_TOPIC);
-    console.log('[Transcripts] 👥 Participants:', room.participants?.size || 0);
+    console.log('[Transcripts] 👥 Participants:', room.numParticipants || 0);
 
     // Log all data received, not just transcripts
     const handleDataReceived = (
@@ -61,32 +67,63 @@ export const useTranscripts = (options?: UseTranscriptsOptions) => {
       kind?: DataPacket_Kind,
       topic?: string,
     ) => {
-      console.log('[Transcripts] 📨 Data received:', {
+      const isLocal =
+        participant?.isLocal ||
+        participant?.sid === room?.localParticipant?.sid;
+      const participantType = isLocal ? '✅ LOCAL' : '🔴 REMOTE';
+
+      console.log(`[Transcripts] 📨 Data received (${participantType}):`, {
         topic: topic || 'undefined',
         expectedTopic: TRANSCRIPT_TOPIC,
         topicMatch: topic === TRANSCRIPT_TOPIC,
         kind,
         participantIdentity: participant?.identity,
         participantName: participant?.name,
+        participantSid: participant?.sid,
+        isLocal,
         payloadSize: payload.length,
         payloadPreview: payload.slice(0, 50),
       });
 
       // Try to decode any data for debugging
       const decoded = decodePayload(payload);
-      console.log('[Transcripts] 🔍 Decoded data:', decoded);
+      console.log(
+        `[Transcripts] 🔍 Decoded data (${participantType}):`,
+        decoded,
+      );
 
       if (topic !== TRANSCRIPT_TOPIC) {
-        console.log('[Transcripts] ⚠️ Ignoring data - topic mismatch. Got:', topic, 'Expected:', TRANSCRIPT_TOPIC);
+        console.log(
+          `[Transcripts] ⚠️ Ignoring data - topic mismatch (${participantType}). Got:`,
+          topic,
+          'Expected:',
+          TRANSCRIPT_TOPIC,
+        );
         return;
       }
 
       if (decoded) {
-        console.log('[Transcripts] ✅ Valid transcript received:', decoded);
-        const prefix = decoded.author ? `${decoded.author}: ` : '';
+        console.log(
+          `[Transcripts] ✅ Valid transcript received (${participantType}):`,
+          {
+            ...decoded,
+            participantIdentity: participant?.identity,
+            participantSid: participant?.sid,
+            isLocal,
+          },
+        );
+
+        // Add participant info to transcript for clarity
+        const author =
+          decoded.author ||
+          participant?.identity ||
+          (isLocal ? 'You' : 'Agent');
+        const prefix = `${author}: `;
         addTranscript(`${prefix}${decoded.message}`);
       } else {
-        console.log('[Transcripts] ❌ Failed to decode payload');
+        console.log(
+          `[Transcripts] ❌ Failed to decode payload (${participantType})`,
+        );
         const identity = participant?.identity ?? 'Unknown';
         addTranscript(`${identity}: [unparsable message]`);
       }
@@ -150,4 +187,3 @@ export const useTranscripts = (options?: UseTranscriptsOptions) => {
     clearTranscripts,
   };
 };
-

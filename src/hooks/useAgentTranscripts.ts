@@ -1,6 +1,6 @@
-import {useCallback, useEffect, useState} from 'react';
-import {useRoomContext} from '@livekit/react-native';
-import {RoomEvent, TranscriptionSegment} from 'livekit-client';
+import { useCallback, useEffect, useState } from 'react';
+import { useRoomContext } from '@livekit/react-native';
+import { RoomEvent, TranscriptionSegment } from 'livekit-client';
 
 interface TranscriptEntry {
   text: string;
@@ -17,7 +17,7 @@ interface UseAgentTranscriptsOptions {
 /**
  * Hook to listen for LiveKit agent transcriptions
  * This uses the built-in LiveKit transcription feature (not data packets)
- * 
+ *
  * The backend enables this with: room_output_options=RoomOutputOptions(transcription_enabled=True)
  */
 export const useAgentTranscripts = (options?: UseAgentTranscriptsOptions) => {
@@ -62,17 +62,30 @@ export const useAgentTranscripts = (options?: UseAgentTranscriptsOptions) => {
       // Combine all segments into a single text
       const text = segments.map(s => s.text).join(' ');
       const isFinal = segments.some(s => s.final);
-      
+
       const participantIdentity = participant?.identity || 'Agent';
       const participantName = participant?.name || participantIdentity;
+      const participantSid = participant?.sid || 'unknown';
 
-      console.log('[AgentTranscripts] 📝 Transcription received:', {
-        text,
-        participant: participantName,
-        isFinal,
-        segmentCount: segments.length,
-        source: publication?.source,
-      });
+      // Check if this is from local participant (user) or remote (agent)
+      const isLocal =
+        participant?.isLocal || participantSid === room?.localParticipant?.sid;
+      const participantType = isLocal ? '✅ LOCAL (YOU)' : '🔴 REMOTE (AGENT)';
+
+      console.log(
+        `[AgentTranscripts] 📝 Transcription received (${participantType}):`,
+        {
+          text,
+          participant: participantName,
+          participantIdentity,
+          participantSid,
+          isLocal,
+          isFinal,
+          segmentCount: segments.length,
+          source: publication?.source,
+          localParticipantSid: room?.localParticipant?.sid,
+        },
+      );
 
       const entry: TranscriptEntry = {
         text,
@@ -119,4 +132,3 @@ export const useAgentTranscripts = (options?: UseAgentTranscriptsOptions) => {
     clearTranscripts,
   };
 };
-

@@ -1,49 +1,37 @@
-import React, {useMemo} from 'react';
-import {StyleSheet, View} from 'react-native';
+import React, { useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
 import {
   VideoTrack,
   useLocalParticipant,
   useTracks,
 } from '@livekit/react-native';
-import {Track} from 'livekit-client';
-import {tw} from 'react-native-tailwindcss';
+import { Track } from 'livekit-client';
+import { tw } from 'react-native-tailwindcss';
 
-import {colors} from '../theme/colors';
-import {AnimatedAvatar} from './AnimatedAvatar';
+import { colors } from '../theme/colors';
+import { AnimatedAvatar } from './AnimatedAvatar';
 
 export const SelfView: React.FC = () => {
-  const {localParticipant} = useLocalParticipant();
-  
+  const { localParticipant } = useLocalParticipant();
+
   // Get all camera tracks (local + remote)
   const tracks = useTracks([Track.Source.Camera], {
     onlySubscribed: false,
   });
 
-  const localCameraTrack = useMemo(
-    () => tracks.find(track => track.participant.sid === localParticipant?.sid),
-    [tracks, localParticipant?.sid],
-  );
-
   const remoteCameraTracks = useMemo(
-    () => tracks.filter(track => track.participant.sid !== localParticipant?.sid),
+    () =>
+      tracks.filter(track => track.participant.sid !== localParticipant?.sid),
     [tracks, localParticipant?.sid],
   );
-
-  // Check if local camera is actually enabled and has video
-  const hasLocalVideo = localCameraTrack && 
-    localCameraTrack.publication && 
-    !localCameraTrack.publication.isMuted &&
-    localCameraTrack.publication.track?.isEnabled;
 
   return (
     <View style={[tw.flex1, styles.container]}>
       {/* Show remote participants first (if any) */}
       {remoteCameraTracks.length > 0 ? (
         remoteCameraTracks.map(track => {
-          const hasRemoteVideo = track.publication && 
-            !track.publication.isMuted &&
-            track.publication.track?.isEnabled;
-          
+          const hasRemoteVideo = true;
+
           return hasRemoteVideo ? (
             <VideoTrack
               key={track.participant.sid}
@@ -60,28 +48,6 @@ export const SelfView: React.FC = () => {
           );
         })
       ) : (
-        /* No remote participants - show local participant avatar with animations */
-        /* Note: We show avatar but don't play local audio to prevent echo */
-        hasLocalVideo ? (
-          <VideoTrack
-            key={localCameraTrack.participant.sid}
-            trackRef={localCameraTrack}
-            mirror={true}
-            objectFit="cover"
-            style={styles.video}
-          />
-        ) : (
-          localParticipant && (
-            <AnimatedAvatar
-              name={localParticipant.name || localParticipant.identity}
-              participantSid={localParticipant.sid}
-            />
-          )
-        )
-      )}
-      
-      {/* Fallback if no participants at all */}
-      {!localParticipant && tracks.length === 0 && (
         <AnimatedAvatar name="Connecting..." />
       )}
     </View>
@@ -96,6 +62,8 @@ const styles = StyleSheet.create({
   },
   video: {
     minHeight: 220,
+    borderWidth: 1,
+    borderColor: 'red',
     flex: 1,
   },
   placeholder: {
@@ -109,4 +77,3 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
 });
-
