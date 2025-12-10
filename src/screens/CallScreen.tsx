@@ -1,18 +1,18 @@
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
-import {SafeAreaView, StyleSheet, Text, View, Pressable} from 'react-native';
-import {LiveKitRoom} from '@livekit/react-native';
-import {tw} from 'react-native-tailwindcss';
-import {useNavigation} from '@react-navigation/native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { SafeAreaView, StyleSheet, Text, View, Pressable } from 'react-native';
+import { LiveKitRoom } from '@livekit/react-native';
+import { tw } from 'react-native-tailwindcss';
+import { useNavigation } from '@react-navigation/native';
 
-import {ErrorBanner} from '../components/ErrorBanner';
-import {MicButton} from '../components/MicButton';
-import {SelfView} from '../components/SelfView';
-import {useConnection} from '../hooks/useConnection';
-import {colors} from '../theme/colors';
+import { ErrorBanner } from '../components/ErrorBanner';
+import { MicButton } from '../components/MicButton';
+import { SelfView } from '../components/SelfView';
+import { useConnection } from '../hooks/useConnection';
+import { colors } from '../theme/colors';
 
 export const CallScreen: React.FC = () => {
   const navigation = useNavigation();
-  const {disconnect, settings} = useConnection();
+  const { disconnect, settings } = useConnection();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isReady, setIsReady] = useState(false);
   const [hasConnected, setHasConnected] = useState(false);
@@ -25,7 +25,7 @@ export const CallScreen: React.FC = () => {
       roomName: settings.roomName,
       shouldConnect: settings.shouldConnect,
     });
-    
+
     // Only mark as ready when we have all required values
     if (settings.token && settings.wsUrl && settings.shouldConnect) {
       console.log('CallScreen: All settings available, ready to connect');
@@ -38,33 +38,42 @@ export const CallScreen: React.FC = () => {
       });
       setIsReady(false);
     }
-  }, [settings.token, settings.wsUrl, settings.roomName, settings.shouldConnect]);
+  }, [
+    settings.token,
+    settings.wsUrl,
+    settings.roomName,
+    settings.shouldConnect,
+  ]);
 
-  const roomConfig = useMemo(
-    () => {
-      // Debug logging
-      console.log('LiveKit Room Config:', {
-        serverUrl: settings.wsUrl,
-        token: settings.token ? `${settings.token.substring(0, 20)}...` : 'missing',
-        roomName: settings.roomName,
-        shouldConnect: settings.shouldConnect,
+  const roomConfig = useMemo(() => {
+    // Debug logging
+    console.log('LiveKit Room Config:', {
+      serverUrl: settings.wsUrl,
+      token: settings.token
+        ? `${settings.token.substring(0, 20)}...`
+        : 'missing',
+      roomName: settings.roomName,
+      shouldConnect: settings.shouldConnect,
+    });
+
+    // Don't try to connect if we don't have required values
+    if (!settings.token || !settings.wsUrl) {
+      console.warn('CallScreen: Missing token or wsUrl, cannot connect', {
+        hasToken: !!settings.token,
+        hasWsUrl: !!settings.wsUrl,
       });
-      
-      // Don't try to connect if we don't have required values
-      if (!settings.token || !settings.wsUrl) {
-        console.warn('CallScreen: Missing token or wsUrl, cannot connect', {
-          hasToken: !!settings.token,
-          hasWsUrl: !!settings.wsUrl,
-        });
-      }
-      
-      return {
-        serverUrl: settings.wsUrl,
-        token: settings.token,
-      };
-    },
-    [settings.token, settings.wsUrl, settings.roomName, settings.shouldConnect],
-  );
+    }
+
+    return {
+      serverUrl: settings.wsUrl,
+      token: settings.token,
+    };
+  }, [
+    settings.token,
+    settings.wsUrl,
+    settings.roomName,
+    settings.shouldConnect,
+  ]);
 
   const handleDisconnected = useCallback(
     (reason?: string) => {
@@ -72,50 +81,54 @@ export const CallScreen: React.FC = () => {
       // Only reset state if we had successfully connected before
       // If we never connected (connection failed), keep the state for retry
       if (!hasConnected) {
-        console.log('LiveKit: Disconnected before successful connection, keeping state for retry');
+        console.log(
+          'LiveKit: Disconnected before successful connection, keeping state for retry',
+        );
         return; // Don't reset, allow user to retry
       }
       // Only reset on intentional disconnect after successful connection
-      console.log('LiveKit: Intentional disconnect after connection, resetting state');
+      console.log(
+        'LiveKit: Intentional disconnect after connection, resetting state',
+      );
       setHasConnected(false);
       disconnect();
     },
     [disconnect, hasConnected],
   );
 
-  const handleError = useCallback(
-    (error: Error) => {
-      // Better error logging
-      const errorDetails = {
-        message: error.message,
-        name: error.name,
-        stack: error.stack,
-        // Try to extract more details if available
-        ...(error as any),
-      };
-      
-      console.error('LiveKit Connection Error:', errorDetails);
-      
-      // Format error message for display
-      let displayMessage = error.message;
-      if (error.message.includes('[object Object]')) {
-        // Check for specific WebSocket errors
-        if (errorDetails.reasonName === 'ServerUnreachable') {
-          displayMessage = 'Cannot reach LiveKit server. Check your network connection.';
-        } else if (errorDetails.message?.includes('Sec-WebSocket-Accept')) {
-          displayMessage = 'WebSocket handshake failed. This may be a network or server configuration issue.';
-        } else {
-          displayMessage = 'WebSocket connection failed. Check console for details.';
-        }
+  const handleError = useCallback((error: Error) => {
+    // Better error logging
+    const errorDetails = {
+      message: error.message,
+      name: error.name,
+      stack: error.stack,
+      // Try to extract more details if available
+      ...(error as any),
+    };
+
+    console.error('LiveKit Connection Error:', errorDetails);
+
+    // Format error message for display
+    let displayMessage = error.message;
+    if (error.message.includes('[object Object]')) {
+      // Check for specific WebSocket errors
+      if (errorDetails.reasonName === 'ServerUnreachable') {
+        displayMessage =
+          'Cannot reach LiveKit server. Check your network connection.';
+      } else if (errorDetails.message?.includes('Sec-WebSocket-Accept')) {
+        displayMessage =
+          'WebSocket handshake failed. This may be a network or server configuration issue.';
+      } else {
+        displayMessage =
+          'WebSocket connection failed. Check console for details.';
       }
-      
-      setErrorMessage(displayMessage);
-      
-      // Don't disconnect on error - let user retry
-      // Only disconnect on intentional leave
-    },
-    [],
-  );
+    }
+
+    setErrorMessage(displayMessage);
+
+    // Don't disconnect on error - let user retry
+    // Only disconnect on intentional leave
+  }, []);
 
   useEffect(
     () => () => {
@@ -129,11 +142,14 @@ export const CallScreen: React.FC = () => {
       <Text style={styles.header}>
         Room: {settings.roomName || 'Connecting...'}
       </Text>
-      <ErrorBanner message={errorMessage} onRetry={() => setErrorMessage(null)} />
+      <ErrorBanner
+        message={errorMessage}
+        onRetry={() => setErrorMessage(null)}
+      />
       {isReady && settings.token && settings.wsUrl ? (
         <LiveKitRoom
           audio
-          video
+          video={false}
           token={roomConfig.token}
           serverUrl={roomConfig.serverUrl}
           connect={settings.shouldConnect}
@@ -161,7 +177,8 @@ export const CallScreen: React.FC = () => {
               noiseSuppression: true,
               autoGainControl: true,
             },
-          }}>
+          }}
+        >
           <View style={styles.room}>
             <View style={styles.preview}>
               <SelfView />
@@ -173,7 +190,8 @@ export const CallScreen: React.FC = () => {
                 onPress={() => {
                   disconnect();
                   navigation.goBack();
-                }}>
+                }}
+              >
                 <Text style={styles.endButtonText}>End Chat</Text>
               </Pressable>
             </View>
@@ -182,11 +200,11 @@ export const CallScreen: React.FC = () => {
       ) : (
         <View style={styles.room}>
           <Text style={styles.header}>
-            {settings.token && settings.wsUrl 
-              ? 'Preparing connection...' 
+            {settings.token && settings.wsUrl
+              ? 'Preparing connection...'
               : 'Waiting for connection settings...'}
           </Text>
-          <Text style={{color: colors.onSurfaceSecondary, marginTop: 8}}>
+          <Text style={{ color: colors.onSurfaceSecondary, marginTop: 8 }}>
             {!settings.token && 'Token: Missing'}
             {!settings.wsUrl && ' | WebSocket URL: Missing'}
             {!settings.shouldConnect && ' | Should Connect: False'}
@@ -238,4 +256,3 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 });
-

@@ -1,9 +1,9 @@
-import React, {useEffect, useState, useRef} from 'react';
-import {StyleSheet, View, Text, Animated} from 'react-native';
-import {useTracks, useRoomContext} from '@livekit/react-native';
-import {Track, RoomEvent} from 'livekit-client';
+import React, { useEffect, useState, useRef } from 'react';
+import { StyleSheet, View, Text, Animated } from 'react-native';
+import { useTracks, useRoomContext } from '@livekit/react-native';
+import { Track, RoomEvent } from 'livekit-client';
 
-import {colors} from '../theme/colors';
+import { colors } from '../theme/colors';
 
 interface AnimatedAvatarProps {
   name?: string;
@@ -38,13 +38,18 @@ export const AnimatedAvatar: React.FC<AnimatedAvatarProps> = ({
   // Monitor active speakers from LiveKit (better than just mute state)
   useEffect(() => {
     if (!room || !participantSid) {
-      console.log('[Avatar] No room or participantSid:', {hasRoom: !!room, participantSid});
+      console.log('[Avatar] No room or participantSid:', {
+        hasRoom: !!room,
+        participantSid,
+      });
       return;
     }
 
     // Check if room is connected
     if (!room.state || room.state === 'disconnected') {
-      console.log('[Avatar] Room not connected yet, skipping active speaker setup');
+      console.log(
+        '[Avatar] Room not connected yet, skipping active speaker setup',
+      );
       return;
     }
 
@@ -60,78 +65,89 @@ export const AnimatedAvatar: React.FC<AnimatedAvatarProps> = ({
 
       // Check if ANY remote participant is speaking (AI talking)
       const isAnyRemoteSpeaking = speakers.some(
-        speaker => speaker?.sid !== room?.localParticipant?.sid
+        speaker => speaker?.sid !== room?.localParticipant?.sid,
       );
-      
+
       // Check if THIS participant is speaking
       const isThisParticipantSpeaking = speakers.some(
         speaker => speaker?.sid === participantSid,
       );
-      
+
       console.log(`[Avatar] ${name} (isLocal: ${isLocalParticipant}):`, {
         isThisParticipantSpeaking,
         isAnyRemoteSpeaking,
         totalSpeakers: speakers.length,
       });
-      
-            // REVERSED LOGIC: 
-            // If this is local participant (user):
-            //   - Show "Speaking" when AI (remote) is talking
-            //   - Show "Listening" when user (local) is talking
-            if (isLocalParticipant) {
-              // For local participant avatar: show opposite of what's happening
-              // When remote speaks → "Speaking" (AI is speaking to user)
-              // When local speaks → "Listening" (AI is listening to user)
-              if (isAnyRemoteSpeaking) {
-                const remoteSpeaker = speakers.find(s => s?.sid !== room?.localParticipant?.sid);
-                const level = remoteSpeaker?.audioLevel || 0.5;
-                setAudioLevel(level);
-                setIsSpeaking(true); // Badge: "Speaking"
-                setIsActivelySpeaking(true); // Animations: ON
-                console.log(`[Avatar] ${name} showing SPEAKING (AI is talking)`);
-              } else if (isThisParticipantSpeaking) {
-                const speaker = speakers.find(s => s?.sid === participantSid);
-                const level = speaker?.audioLevel || 0.5;
-                setAudioLevel(level);
-                setIsSpeaking(false); // Badge: "Listening"
-                setIsActivelySpeaking(true); // Animations: ON (user speaking!)
-                console.log(`[Avatar] ${name} showing LISTENING (user is talking) - animations ON`);
-              } else {
-                setAudioLevel(0);
-                setIsSpeaking(false); // Badge: "Listening"
-                setIsActivelySpeaking(false); // Animations: OFF (idle)
-                console.log(`[Avatar] ${name} showing LISTENING (idle)`);
-              }
-            } else {
-              // For remote participants: normal logic
-              if (isThisParticipantSpeaking) {
-                const speaker = speakers.find(s => s?.sid === participantSid);
-                const level = speaker?.audioLevel || 0.5;
-                setAudioLevel(level);
-                setIsSpeaking(true);
-                setIsActivelySpeaking(true);
-              } else {
-                setAudioLevel(0);
-                setIsSpeaking(false);
-                setIsActivelySpeaking(false);
-              }
-            }
+
+      // REVERSED LOGIC:
+      // If this is local participant (user):
+      //   - Show "Speaking" when AI (remote) is talking
+      //   - Show "Listening" when user (local) is talking
+      if (isLocalParticipant) {
+        // For local participant avatar: show opposite of what's happening
+        // When remote speaks → "Speaking" (AI is speaking to user)
+        // When local speaks → "Listening" (AI is listening to user)
+        if (isAnyRemoteSpeaking) {
+          const remoteSpeaker = speakers.find(
+            s => s?.sid !== room?.localParticipant?.sid,
+          );
+          const level = remoteSpeaker?.audioLevel || 0.5;
+          setAudioLevel(level);
+          setIsSpeaking(true); // Badge: "Speaking"
+          setIsActivelySpeaking(true); // Animations: ON
+          console.log(`[Avatar] ${name} showing SPEAKING (AI is talking)`);
+        } else if (isThisParticipantSpeaking) {
+          const speaker = speakers.find(s => s?.sid === participantSid);
+          const level = speaker?.audioLevel || 0.5;
+          setAudioLevel(level);
+          setIsSpeaking(false); // Badge: "Listening"
+          setIsActivelySpeaking(true); // Animations: ON (user speaking!)
+          console.log(
+            `[Avatar] ${name} showing LISTENING (user is talking) - animations ON`,
+          );
+        } else {
+          setAudioLevel(0);
+          setIsSpeaking(false); // Badge: "Listening"
+          setIsActivelySpeaking(false); // Animations: OFF (idle)
+          console.log(`[Avatar] ${name} showing LISTENING (idle)`);
+        }
+      } else {
+        // For remote participants: normal logic
+        if (isThisParticipantSpeaking) {
+          const speaker = speakers.find(s => s?.sid === participantSid);
+          const level = speaker?.audioLevel || 0.5;
+          setAudioLevel(level);
+          setIsSpeaking(true);
+          setIsActivelySpeaking(true);
+        } else {
+          setAudioLevel(0);
+          setIsSpeaking(false);
+          setIsActivelySpeaking(false);
+        }
+      }
     };
 
     try {
       room.on(RoomEvent.ActiveSpeakersChanged, handleActiveSpeakersChanged);
       console.log('[Avatar] Active speaker listener attached successfully');
     } catch (error) {
-      console.error('[Avatar] Failed to attach active speaker listener:', error);
+      console.error(
+        '[Avatar] Failed to attach active speaker listener:',
+        error,
+      );
     }
 
     return () => {
       try {
         room.off(RoomEvent.ActiveSpeakersChanged, handleActiveSpeakersChanged);
       } catch (error) {
-        console.error('[Avatar] Failed to remove active speaker listener:', error);
+        console.error(
+          '[Avatar] Failed to remove active speaker listener:',
+          error,
+        );
       }
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room, participantSid, name]);
 
   // This useEffect is now just for logging - we use ActiveSpeakersChanged for detection
@@ -150,7 +166,7 @@ export const AnimatedAvatar: React.FC<AnimatedAvatarProps> = ({
   // Breathing animation when listening (idle)
   useEffect(() => {
     let animation: Animated.CompositeAnimation | null = null;
-    
+
     if (!isActivelySpeaking) {
       animation = Animated.loop(
         Animated.sequence([
@@ -257,7 +273,7 @@ export const AnimatedAvatar: React.FC<AnimatedAvatarProps> = ({
               styles.pulseRing,
               {
                 opacity: pulseOpacity,
-                transform: [{scale: pulseScale}],
+                transform: [{ scale: pulseScale }],
               },
             ]}
           />
@@ -267,7 +283,7 @@ export const AnimatedAvatar: React.FC<AnimatedAvatarProps> = ({
               styles.pulseRingOuter,
               {
                 opacity: pulseOpacity,
-                transform: [{scale: pulseScale}],
+                transform: [{ scale: pulseScale }],
               },
             ]}
           />
@@ -278,8 +294,9 @@ export const AnimatedAvatar: React.FC<AnimatedAvatarProps> = ({
       <Animated.View
         style={[
           styles.avatarContainer,
-          {transform: [{scale: isSpeaking ? scaleAnim : breatheAnim}]},
-        ]}>
+          { transform: [{ scale: isSpeaking ? scaleAnim : breatheAnim }] },
+        ]}
+      >
         {/* Avatar background */}
         <View style={[styles.avatarBg, isSpeaking && styles.avatarBgSpeaking]}>
           {/* Face */}
@@ -313,8 +330,12 @@ export const AnimatedAvatar: React.FC<AnimatedAvatarProps> = ({
       {name && <Text style={styles.name}>{name}</Text>}
 
       {/* Status badge */}
-      <View style={[styles.statusBadge, isSpeaking && styles.statusBadgeSpeaking]}>
-        <View style={[styles.statusDot, isSpeaking && styles.statusDotSpeaking]} />
+      <View
+        style={[styles.statusBadge, isSpeaking && styles.statusBadgeSpeaking]}
+      >
+        <View
+          style={[styles.statusDot, isSpeaking && styles.statusDotSpeaking]}
+        />
         <Text style={styles.statusText}>
           {isSpeaking ? 'Speaking' : 'Listening'}
         </Text>
@@ -340,7 +361,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FF6B9D',
   },
   pulseRingOuter: {
-    width:180,
+    width: 180,
     height: 180,
     marginBottom: 100,
     borderRadius: 90,
@@ -359,7 +380,7 @@ const styles = StyleSheet.create({
     borderWidth: 4,
     borderColor: '#FF6B9D',
     shadowColor: '#FF6B9D',
-    shadowOffset: {width: 0, height: 4},
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 8,
@@ -431,15 +452,15 @@ const styles = StyleSheet.create({
     height: 24,
     backgroundColor: '#8B4789',
     borderRadius: 6,
-    transform: [{rotate: '-15deg'}],
+    transform: [{ rotate: '-15deg' }],
   },
   hairStrandMiddle: {
     height: 28,
     backgroundColor: '#9D5B9A',
-    transform: [{rotate: '0deg'}],
+    transform: [{ rotate: '0deg' }],
   },
   hairStrandRight: {
-    transform: [{rotate: '15deg'}],
+    transform: [{ rotate: '15deg' }],
     backgroundColor: '#8B4789',
   },
   name: {
@@ -479,4 +500,3 @@ const styles = StyleSheet.create({
     color: colors.onSurface,
   },
 });
-

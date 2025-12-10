@@ -31,17 +31,17 @@ export const generateLiveKitToken = async (
   if (!apiBaseUrl) {
     throw new Error(
       'API_BASE_URL must be set in .env file.\n\n' +
-      'Make sure:\n' +
-      '1. .env file exists in project root\n' +
-      '2. File contains: API_BASE_URL=http://your-backend-url\n' +
-      '3. Rebuild the app after changing .env (yarn android or yarn ios)\n\n' +
-      'Example: API_BASE_URL=http://localhost:3000 or API_BASE_URL=https://api.yourapp.com',
+        'Make sure:\n' +
+        '1. .env file exists in project root\n' +
+        '2. File contains: API_BASE_URL=http://your-backend-url\n' +
+        '3. Rebuild the app after changing .env (yarn android or yarn ios)\n\n' +
+        'Example: API_BASE_URL=http://localhost:3000 or API_BASE_URL=https://api.yourapp.com',
     );
   }
 
   // Construct the full endpoint URL
-  const endpointUrl = `${apiBaseUrl}/api/livekit/token`;
-  
+  const endpointUrl = `${apiBaseUrl}/getAdvancedToken`;
+
   // Debug logging (remove in production)
   console.log('Token Request:', {
     url: endpointUrl,
@@ -49,71 +49,83 @@ export const generateLiveKitToken = async (
     body: {
       roomName: options.roomName,
       participantName: options.participantName,
-      participantIdentity: options.participantIdentity || options.participantName,
+      participantIdentity:
+        options.participantIdentity || options.participantName,
       metadata: options.metadata || '',
     },
   });
 
   try {
-    const response = await fetch(endpointUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        // Add your auth token here if your backend requires authentication
-        // 'Authorization': `Bearer ${userToken}`,
-      },
-      body: JSON.stringify({
-        roomName: options.roomName,
-        participantName: options.participantName,
-        participantIdentity: options.participantIdentity || options.participantName,
-    metadata: options.metadata || '',
-      }),
-    });
+    // const response = await fetch(endpointUrl, {
+    //   method: 'POST',
+    //   headers: {
+    //     'Content-Type': 'application/json',
+    //     // Add your auth token here if your backend requires authentication
+    //     // 'Authorization': `Bearer ${userToken}`,
+    //   },
+    //   body: JSON.stringify({
+    //     roomName: options.roomName,
+    //     participantName: options.participantName,
+    //     participantIdentity:
+    //       options.participantIdentity || options.participantName,
+    //     metadata: options.metadata || '',
+    //   }),
+    // });
 
-    if (!response.ok) {
-      // Backend returns errors in format: { "detail": "error message" } or { "detail": [...] }
-      const errorData = await response.json().catch(() => ({ detail: 'Unknown error' }));
-      
-      let errorMessage = 'Unknown error';
-      if (typeof errorData.detail === 'string') {
-        errorMessage = errorData.detail;
-      } else if (Array.isArray(errorData.detail)) {
-        // Validation errors: [{ "loc": ["body", "field"], "msg": "...", "type": "..." }]
-        errorMessage = errorData.detail
-          .map((err: any) => `${err.loc?.join('.')}: ${err.msg}`)
-          .join(', ');
-      } else if (errorData.error) {
-        errorMessage = errorData.error;
-      }
-      
-      throw new Error(
-        `Failed to generate token (${response.status}): ${errorMessage}`,
-      );
-    }
+    // if (!response.ok) {
+    //   // Backend returns errors in format: { "detail": "error message" } or { "detail": [...] }
+    //   const errorData = await response
+    //     .json()
+    //     .catch(() => ({ detail: 'Unknown error' }));
 
-    const data: TokenResponse = await response.json();
+    //   let errorMessage = 'Unknown error';
+    //   if (typeof errorData.detail === 'string') {
+    //     errorMessage = errorData.detail;
+    //   } else if (Array.isArray(errorData.detail)) {
+    //     // Validation errors: [{ "loc": ["body", "field"], "msg": "...", "type": "..." }]
+    //     errorMessage = errorData.detail
+    //       .map((err: any) => `${err.loc?.join('.')}: ${err.msg}`)
+    //       .join(', ');
+    //   } else if (errorData.error) {
+    //     errorMessage = errorData.error;
+    //   }
 
-    // Debug logging
-    console.log('Token Response:', {
-      hasToken: !!data.token,
-      tokenLength: data.token?.length,
-      tokenPreview: data.token ? `${data.token.substring(0, 30)}...` : 'missing',
-      wsUrl: data.wsUrl,
-      roomName: data.roomName,
-      expiresIn: data.expiresIn,
-    });
+    //   throw new Error(
+    //     `Failed to generate token (${response.status}): ${errorMessage}`,
+    //   );
+    // }
 
-    // Validate required fields from backend response
-    if (!data.token) {
-      throw new Error('Invalid response from server: token not found');
-    }
-    if (!data.wsUrl) {
-      throw new Error('Invalid response from server: wsUrl not found');
-    }
-    if (!data.roomName) {
-      throw new Error('Invalid response from server: roomName not found');
-    }
+    // const data: TokenResponse = await response.json();
 
+    // // Debug logging
+    // console.log('Token Response:', {
+    //   hasToken: !!data.token,
+    //   tokenLength: data.token?.length,
+    //   tokenPreview:
+    //     'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJuYW1lIjoiSm9obiBEb2UiLCJtZXRhZGF0YSI6InVzZXJfdHlwZTpwYXJ0aWNpcGFudCIsInZpZGVvIjp7InJvb21DcmVhdGUiOmZhbHNlLCJyb29tQWRtaW4iOmZhbHNlLCJyb29tSm9pbiI6dHJ1ZSwicm9vbSI6Im1lZXRpbmctcm9vbS0xNiIsImNhblB1Ymxpc2giOnRydWUsImNhblN1YnNjcmliZSI6dHJ1ZSwiY2FuUHVibGlzaERhdGEiOnRydWV9LCJzdWIiOiJ1c2VyMTIzIiwiaXNzIjoiQVBJSk1jYkw3ZTd6UW1XIiwibmJmIjoxNzY1MzQ3MzgxLCJleHAiOjE3NjUzNjg5ODF9.aNLweirzZRGAG9ALAnmTmzEUEW9UrPuFZdyBlsPduI0',
+    //   wsUrl: 'wss://test-vyj6hdj1.livekit.cloud',
+    //   roomName: data.roomName,
+    //   expiresIn: data.expiresIn,
+    // });
+
+    // // Validate required fields from backend response
+    // if (!data.token) {
+    //   throw new Error('Invalid response from server: token not found');
+    // }
+    // if (!data.wsUrl) {
+    //   throw new Error('Invalid response from server: wsUrl not found');
+    // }
+    // if (!data.roomName) {
+    //   throw new Error('Invalid response from server: roomName not found');
+    // }
+
+    const data = {
+      token:
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJuYW1lIjoiSm9obiBEb2UiLCJtZXRhZGF0YSI6InVzZXJfdHlwZTpwYXJ0aWNpcGFudCIsInZpZGVvIjp7InJvb21DcmVhdGUiOmZhbHNlLCJyb29tQWRtaW4iOmZhbHNlLCJyb29tSm9pbiI6dHJ1ZSwicm9vbSI6Im1lZXRpbmctcm9vbS0xNiIsImNhblB1Ymxpc2giOnRydWUsImNhblN1YnNjcmliZSI6dHJ1ZSwiY2FuUHVibGlzaERhdGEiOnRydWV9LCJzdWIiOiJ1c2VyMTIzIiwiaXNzIjoiQVBJSk1jYkw3ZTd6UW1XIiwibmJmIjoxNzY1MzQ3MzgxLCJleHAiOjE3NjUzNjg5ODF9.aNLweirzZRGAG9ALAnmTmzEUEW9UrPuFZdyBlsPduI0',
+      wsUrl: 'wss://test-vyj6hdj1.livekit.cloud',
+      roomName: '',
+      expiresIn: 0,
+    };
     return data;
   } catch (error) {
     if (error instanceof Error) {
@@ -121,11 +133,11 @@ export const generateLiveKitToken = async (
       if (error.message.includes('fetch')) {
         throw new Error(
           `Failed to connect to backend API at ${apiBaseUrl}\n\n` +
-          'Make sure:\n' +
-          '1. Backend server is running\n' +
-          '2. API_BASE_URL is correct in .env file\n' +
-          '3. Backend has the /api/livekit/token endpoint implemented\n\n' +
-          'See BACKEND_IMPLEMENTATION.md for backend setup instructions.',
+            'Make sure:\n' +
+            '1. Backend server is running\n' +
+            '2. API_BASE_URL is correct in .env file\n' +
+            '3. Backend has the /api/livekit/token endpoint implemented\n\n' +
+            'See BACKEND_IMPLEMENTATION.md for backend setup instructions.',
         );
       }
       throw error;

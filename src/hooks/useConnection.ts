@@ -1,14 +1,12 @@
-import {useCallback, useContext, useState} from 'react';
-import Config from 'react-native-config';
-
-import {LiveKitContext} from '../context/LiveKitContext';
+import { useCallback, useContext, useState } from 'react';
+import { LiveKitContext } from '../context/LiveKitContext';
 import {
   generateLiveKitToken,
   generateRoomName,
 } from '../services/livekitToken';
 
 export const useConnection = () => {
-  const {setConnection, reset, ...settings} = useContext(LiveKitContext);
+  const { setConnection, reset, ...settings } = useContext(LiveKitContext);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
@@ -18,13 +16,17 @@ export const useConnection = () => {
       setError(null);
 
       try {
+        console.log('in here');
         // Use provided room name or generate one
         const roomName = roomNameOrEmpty?.trim() || generateRoomName();
         const name = participantName || `Participant-${Date.now()}`;
 
         // Generate token from backend API
         // Backend returns: { token, wsUrl, roomName, expiresIn }
-        console.log('useConnection: Generating token...', { roomName, participantName: name });
+        console.log('useConnection: Generating token...', {
+          roomName,
+          participantName: name,
+        });
         const tokenData = await generateLiveKitToken({
           roomName,
           participantName: name,
@@ -33,22 +35,24 @@ export const useConnection = () => {
 
         console.log('useConnection: Token received, setting connection...', {
           hasToken: !!tokenData.token,
-          wsUrl: tokenData.wsUrl,
+          wsUrl: 'wss://test-vyj6hdj1.livekit.cloud',
           roomName: tokenData.roomName,
         });
 
         // Use values from backend response (more reliable than .env)
         // Backend ensures wsUrl and roomName match the token
         setConnection({
-          token: tokenData.token,
-          wsUrl: tokenData.wsUrl,
+          token:
+            'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJuYW1lIjoiSm9obiBEb2UiLCJtZXRhZGF0YSI6InVzZXJfdHlwZTpwYXJ0aWNpcGFudCIsInZpZGVvIjp7InJvb21DcmVhdGUiOmZhbHNlLCJyb29tQWRtaW4iOmZhbHNlLCJyb29tSm9pbiI6dHJ1ZSwicm9vbSI6Im1lZXRpbmctcm9vbS0xNiIsImNhblB1Ymxpc2giOnRydWUsImNhblN1YnNjcmliZSI6dHJ1ZSwiY2FuUHVibGlzaERhdGEiOnRydWV9LCJzdWIiOiJ1c2VyMTIzIiwiaXNzIjoiQVBJSk1jYkw3ZTd6UW1XIiwibmJmIjoxNzY1MzQ3MzgxLCJleHAiOjE3NjUzNjg5ODF9.aNLweirzZRGAG9ALAnmTmzEUEW9UrPuFZdyBlsPduI0',
+          wsUrl: 'wss://test-vyj6hdj1.livekit.cloud',
           roomName: tokenData.roomName, // Use roomName from backend to ensure consistency
           shouldConnect: true,
         });
 
         console.log('useConnection: Connection settings updated');
       } catch (err) {
-        const error = err instanceof Error ? err : new Error('Failed to connect');
+        const error =
+          err instanceof Error ? err : new Error('Failed to connect');
         setError(error);
         throw error;
       } finally {
@@ -70,4 +74,3 @@ export const useConnection = () => {
     settings,
   };
 };
-
