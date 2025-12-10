@@ -56,62 +56,49 @@ export const generateLiveKitToken = async (
   });
 
   try {
-    // const response = await fetch(endpointUrl, {
-    //   method: 'POST',
-    //   headers: {
-    //     'Content-Type': 'application/json',
-    //     // Add your auth token here if your backend requires authentication
-    //     // 'Authorization': `Bearer ${userToken}`,
-    //   },
-    //   body: JSON.stringify({
-    //     roomName: options.roomName,
-    //     participantName: options.participantName,
-    //     participantIdentity:
-    //       options.participantIdentity || options.participantName,
-    //     metadata: options.metadata || '',
-    //   }),
-    // });
+    const response = await fetch(endpointUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        // Add your auth token here if your backend requires authentication
+        // 'Authorization': `Bearer ${userToken}`,
+      },
+      // Empty body as required by the backend API
+      body: JSON.stringify({}),
+    });
+    console.log('response', JSON.stringify(response));
 
-    // if (!response.ok) {
-    //   // Backend returns errors in format: { "detail": "error message" } or { "detail": [...] }
-    //   const errorData = await response
-    //     .json()
-    //     .catch(() => ({ detail: 'Unknown error' }));
+    if (!response.ok) {
+      // Backend returns errors in format: { "detail": "error message" } or { "detail": [...] }
+      const errorData = await response
+        .json()
+        .catch(() => ({ detail: 'Unknown error' }));
 
-    //   let errorMessage = 'Unknown error';
-    //   if (typeof errorData.detail === 'string') {
-    //     errorMessage = errorData.detail;
-    //   } else if (Array.isArray(errorData.detail)) {
-    //     // Validation errors: [{ "loc": ["body", "field"], "msg": "...", "type": "..." }]
-    //     errorMessage = errorData.detail
-    //       .map((err: any) => `${err.loc?.join('.')}: ${err.msg}`)
-    //       .join(', ');
-    //   } else if (errorData.error) {
-    //     errorMessage = errorData.error;
-    //   }
+      let errorMessage = 'Unknown error';
+      if (typeof errorData.detail === 'string') {
+        errorMessage = errorData.detail;
+      } else if (Array.isArray(errorData.detail)) {
+        // Validation errors: [{ "loc": ["body", "field"], "msg": "...", "type": "..." }]
+        errorMessage = errorData.detail
+          .map((err: any) => `${err.loc?.join('.')}: ${err.msg}`)
+          .join(', ');
+      } else if (errorData.error) {
+        errorMessage = errorData.error;
+      }
 
-    //   throw new Error(
-    //     `Failed to generate token (${response.status}): ${errorMessage}`,
-    //   );
-    // }
+      throw new Error(
+        `Failed to generate token (${response.status}): ${errorMessage}`,
+      );
+    }
 
-    // const data: TokenResponse = await response.json();
+    const data: TokenResponse = await response.json();
 
-    // // Debug logging
-    // console.log('Token Response:', {
-    //   hasToken: !!data.token,
-    //   tokenLength: data.token?.length,
-    //   tokenPreview:
-    //     'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJuYW1lIjoiSm9obiBEb2UiLCJtZXRhZGF0YSI6InVzZXJfdHlwZTpwYXJ0aWNpcGFudCIsInZpZGVvIjp7InJvb21DcmVhdGUiOmZhbHNlLCJyb29tQWRtaW4iOmZhbHNlLCJyb29tSm9pbiI6dHJ1ZSwicm9vbSI6Im1lZXRpbmctcm9vbS0xNiIsImNhblB1Ymxpc2giOnRydWUsImNhblN1YnNjcmliZSI6dHJ1ZSwiY2FuUHVibGlzaERhdGEiOnRydWV9LCJzdWIiOiJ1c2VyMTIzIiwiaXNzIjoiQVBJSk1jYkw3ZTd6UW1XIiwibmJmIjoxNzY1MzQ3MzgxLCJleHAiOjE3NjUzNjg5ODF9.aNLweirzZRGAG9ALAnmTmzEUEW9UrPuFZdyBlsPduI0',
-    //   wsUrl: 'wss://test-vyj6hdj1.livekit.cloud',
-    //   roomName: data.roomName,
-    //   expiresIn: data.expiresIn,
-    // });
+    console.log('Data from the Token API is: ', JSON.stringify(data));
 
-    // // Validate required fields from backend response
-    // if (!data.token) {
-    //   throw new Error('Invalid response from server: token not found');
-    // }
+    // Validate required fields from backend response
+    if (!data.token) {
+      throw new Error('Invalid response from server: token not found');
+    }
     // if (!data.wsUrl) {
     //   throw new Error('Invalid response from server: wsUrl not found');
     // }
@@ -119,13 +106,13 @@ export const generateLiveKitToken = async (
     //   throw new Error('Invalid response from server: roomName not found');
     // }
 
-    const data = {
-      token:
-        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJuYW1lIjoiSm9obiBEb2UiLCJtZXRhZGF0YSI6InVzZXJfdHlwZTpwYXJ0aWNpcGFudCIsInZpZGVvIjp7InJvb21DcmVhdGUiOmZhbHNlLCJyb29tQWRtaW4iOmZhbHNlLCJyb29tSm9pbiI6dHJ1ZSwicm9vbSI6Im1lZXRpbmctcm9vbS0xNiIsImNhblB1Ymxpc2giOnRydWUsImNhblN1YnNjcmliZSI6dHJ1ZSwiY2FuUHVibGlzaERhdGEiOnRydWV9LCJzdWIiOiJ1c2VyMTIzIiwiaXNzIjoiQVBJSk1jYkw3ZTd6UW1XIiwibmJmIjoxNzY1MzQ3MzgxLCJleHAiOjE3NjUzNjg5ODF9.aNLweirzZRGAG9ALAnmTmzEUEW9UrPuFZdyBlsPduI0',
-      wsUrl: 'wss://test-vyj6hdj1.livekit.cloud',
-      roomName: '',
-      expiresIn: 0,
-    };
+    // const data = {
+    //   token:
+    //     'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJuYW1lIjoiSm9obiBEb2UiLCJtZXRhZGF0YSI6InVzZXJfdHlwZTpwYXJ0aWNpcGFudCIsInZpZGVvIjp7InJvb21DcmVhdGUiOmZhbHNlLCJyb29tQWRtaW4iOmZhbHNlLCJyb29tSm9pbiI6dHJ1ZSwicm9vbSI6Im1lZXRpbmctcm9vbS0xNiIsImNhblB1Ymxpc2giOnRydWUsImNhblN1YnNjcmliZSI6dHJ1ZSwiY2FuUHVibGlzaERhdGEiOnRydWV9LCJzdWIiOiJ1c2VyMTIzIiwiaXNzIjoiQVBJSk1jYkw3ZTd6UW1XIiwibmJmIjoxNzY1MzQ3MzgxLCJleHAiOjE3NjUzNjg5ODF9.aNLweirzZRGAG9ALAnmTmzEUEW9UrPuFZdyBlsPduI0',
+    //   wsUrl: 'wss://test-vyj6hdj1.livekit.cloud',
+    //   roomName: '',
+    //   expiresIn: 0,
+    // };
     return data;
   } catch (error) {
     if (error instanceof Error) {
