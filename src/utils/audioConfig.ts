@@ -1,4 +1,4 @@
-import {Platform, Alert} from 'react-native';
+import { Platform } from 'react-native';
 
 /**
  * Detect if running on iOS Simulator
@@ -17,10 +17,10 @@ export const showSimulatorWarning = (): void => {
   if (isIOSSimulator()) {
     console.warn(
       '⚠️ [AudioConfig] Running on iOS Simulator\n' +
-      'Audio initialization may fail or be unstable.\n' +
-      'For best results, test on a real iOS device.'
+        'Audio initialization may fail or be unstable.\n' +
+        'For best results, test on a real iOS device.',
     );
-    
+
     // Optional: Show alert to user
     // Alert.alert(
     //   'iOS Simulator Detected',
@@ -38,10 +38,14 @@ export const delayForAudioInit = async (): Promise<void> => {
   if (Platform.OS === 'ios') {
     // iOS Simulator needs MUCH longer delay for audio system to be ready
     // WebRTC AudioUnit initialization is unstable on simulator
-    const delayMs = isIOSSimulator() ? 4000 : 200;  // 4 seconds for Simulator, 200ms for real device
-    console.log(`[AudioConfig] Adding ${delayMs}ms delay for iOS audio initialization...`);
-    await new Promise(resolve => setTimeout(resolve, delayMs));
-    console.log(`[AudioConfig] Audio delay complete, proceeding with connection`);
+    const delayMs = isIOSSimulator() ? 4000 : 200; // 4 seconds for Simulator, 200ms for real device
+    console.log(
+      `[AudioConfig] Adding ${delayMs}ms delay for iOS audio initialization...`,
+    );
+    await new Promise<void>(resolve => setTimeout(() => resolve(), delayMs));
+    console.log(
+      `[AudioConfig] Audio delay complete, proceeding with connection`,
+    );
   }
 };
 

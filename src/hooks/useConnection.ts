@@ -16,9 +16,9 @@ export const useConnection = () => {
         // 🔒 HARDCODED CONFIGURATION - No backend API call
         // Token is pre-generated and locked to specific room
         const HARDCODED_TOKEN =
-          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJuYW1lIjoiSm9obiBEb2UiLCJtZXRhZGF0YSI6InVzZXJfdHlwZTpwYXJ0aWNpcGFudCIsInZpZGVvIjp7InJvb21DcmVhdGUiOmZhbHNlLCJyb29tQWRtaW4iOmZhbHNlLCJyb29tSm9pbiI6dHJ1ZSwicm9vbSI6Im1lZXRpbmctcm9vbS04NDY4NzU2NDUzNDY3OCIsImNhblB1Ymxpc2giOnRydWUsImNhblN1YnNjcmliZSI6dHJ1ZSwiY2FuUHVibGlzaERhdGEiOnRydWV9LCJzdWIiOiJ1c2VyMTIzIiwiaXNzIjoiQVBJSk1jYkw3ZTd6UW1XIiwibmJmIjoxNzY1MzY5OTA3LCJleHAiOjE3NjUzOTE1MDd9.BQO0CUwpLC-LKAN34ysoSglBlNCVyaxBfNWW4YUY88U';
+          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJuYW1lIjoiSm9obiBEb2UiLCJtZXRhZGF0YSI6InVzZXJfdHlwZTpwYXJ0aWNpcGFudCIsInZpZGVvIjp7InJvb21DcmVhdGUiOmZhbHNlLCJyb29tQWRtaW4iOmZhbHNlLCJyb29tSm9pbiI6dHJ1ZSwicm9vbSI6Im1lZXRpbmctcm9vbS04bzg3ODY1NDkxOTk3MjgiLCJjYW5QdWJsaXNoIjp0cnVlLCJjYW5TdWJzY3JpYmUiOnRydWUsImNhblB1Ymxpc2hEYXRhIjp0cnVlfSwic3ViIjoidXNlcjEyMyIsImlzcyI6IkFQSUpNY2JMN2U3elFtVyIsIm5iZiI6MTc2NTQzMTUyNCwiZXhwIjoxNzY1NDUzMTI0fQ.6M1qAQS4DCerMsJ8kG9Xxm6B4tKovzhj5ZyplJZz03s';
         const HARDCODED_WS_URL = 'wss://test-vyj6hdj1.livekit.cloud';
-        const HARDCODED_ROOM_NAME = 'test-room-9876543';
+        const HARDCODED_ROOM_NAME = 'meeting-room-537148571696969';
 
         console.log('useConnection: Using hardcoded configuration', {
           roomName: HARDCODED_ROOM_NAME,
